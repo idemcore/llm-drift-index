@@ -35,9 +35,29 @@ _SECRET_PATTERNS = (
 )
 
 
+_PUBLIC_CRYPTO_FIELDS = frozenset(
+    {"signature", "signature_b64", "signature_hex", "public_key", "x", "output_sha256",
+     "output_text_hash", "prompt_hash", "params_hash", "weights_hash", "output_token_hash",
+     "chain_digest", "log_chain", "engine_build", "suite_sha256", "sha256"}
+)
+
+
+def _strip_public_crypto(obj: Any) -> Any:
+    """Drop public signature/key/hash values, whose random base64url text can resemble key prefixes."""
+    if isinstance(obj, dict):
+        return {k: _strip_public_crypto(v) for k, v in obj.items() if k not in _PUBLIC_CRYPTO_FIELDS}
+    if isinstance(obj, list):
+        return [_strip_public_crypto(v) for v in obj]
+    return obj
+
+
 def assert_no_secret_leaks(text: str) -> None:
+    try:
+        scanned = json.dumps(_strip_public_crypto(json.loads(text)), ensure_ascii=False)
+    except ValueError:
+        scanned = text
     for pat in _SECRET_PATTERNS:
-        if pat.search(text):
+        if pat.search(scanned):
             raise RuntimeError(f"Secret-like token pattern detected in output: {pat.pattern}")
 
 
@@ -65,8 +85,8 @@ def run_daily(
 ) -> dict[str, Any]:
     suite: PromptSuite = load_and_verify_suite(prompts_path)
     endpoints = panel if panel is not None else default_panel()
-    today = run_date or dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d")
-    started_utc = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    today = run_date or dt.datetime.now(dt.UTC).strftime("%Y-%m-%d")
+    started_utc = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     dry_engine = DryRunFixtureEngine() if dry_run else None
     endpoint_results: dict[str, Any] = {}
@@ -120,6 +140,9 @@ def run_daily(
                         "attempt": outcome.attempt,
                         "error": outcome.error,
                         "receipt_verification": outcome.receipt_verification,
+                        "receipt": outcome.receipt,
+                        "receipt_disclosure": outcome.receipt_disclosure,
+                        "share_url": outcome.share_url,
                     }
                 )
 
@@ -132,7 +155,7 @@ def run_daily(
             "metrics": metrics,
         }
 
-    finished_utc = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    finished_utc = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     daily_payload = {
         "schema_version": SCHEMA_VERSION,
         "protocol_version": PROTOCOL_VERSION,

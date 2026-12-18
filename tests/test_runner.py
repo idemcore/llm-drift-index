@@ -64,3 +64,25 @@ def test_dry_run_end_to_end(tmp_path: Path) -> None:
 def test_secret_leak_guard() -> None:
     with pytest.raises(RuntimeError, match="Secret-like"):
         assert_no_secret_leaks("leaked key " + "sk-" + "a" * 24)
+
+
+def test_dry_run_persists_receipt_json(tmp_path: Path) -> None:
+    run_daily(prompts_path=PROMPTS_PATH, data_dir=tmp_path, run_date="2026-12-19", dry_run=True)
+    daily = json.loads((tmp_path / "daily" / "2026-12-19.json").read_text(encoding="utf-8"))
+    recs = daily["endpoints"]["idemcore-gpt-oss-120b"]["records"]
+    assert len(recs) == 120
+    assert all(isinstance(r["receipt"], dict) and r["receipt_verification"]["verified"] for r in recs)
+    assert all("share_url" in r and "receipt_disclosure" in r for r in recs)
+    other = daily["endpoints"]["openai"]["records"]
+    assert all(r["receipt"] is None for r in other)
+
+
+def test_secret_guard_ignores_public_signature_text_but_catches_keys() -> None:
+    import pytest as _pytest
+
+    sig_like = "sk-" + "B" * 30
+    doc = json.dumps({"records": [{"receipt": {"signature": sig_like, "receipt_id": "rcpt_x"}}]})
+    assert_no_secret_leaks(doc)
+    leak = json.dumps({"records": [{"note": "leaked " + "sk-" + "c" * 24}]})
+    with _pytest.raises(RuntimeError, match="Secret-like"):
+        assert_no_secret_leaks(leak)

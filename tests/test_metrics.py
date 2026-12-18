@@ -8,7 +8,11 @@ from typing import Any
 
 from runner.extractors import UNPARSED, extract_answer
 from runner.manifest import load_and_verify_suite
-from runner.metrics import compute_day_endpoint_metrics, compute_rolling_30d_metrics, wilson_ci_95
+from runner.metrics import (
+    compute_day_endpoint_metrics,
+    compute_rolling_30d_metrics,
+    wilson_ci_95,
+)
 
 PROMPTS_PATH = Path(__file__).resolve().parents[1] / "prompts" / "v1.json"
 

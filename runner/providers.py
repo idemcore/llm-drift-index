@@ -45,10 +45,13 @@ class CallOutcome:
     attempt: int
     error: str | None
     receipt_verification: dict[str, Any] | None = None
+    receipt: dict[str, Any] | None = None
+    receipt_disclosure: dict[str, Any] | None = None
+    share_url: str | None = None
 
 
 def _utc_now_iso() -> str:
-    return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+    return dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
 def _safe_headers(headers: Any) -> dict[str, str]:
@@ -111,7 +114,7 @@ def _execute_with_retries(
             if not retryable or attempt >= attempts:
                 break
             time.sleep(RETRY_BACKOFF_SECONDS[attempt - 1])
-        except Exception as exc:
+        except (OSError, ValueError) as exc:  # timeouts, connection errors, bad JSON
             last_err = f"{type(exc).__name__}"
             if attempt >= attempts:
                 break
@@ -234,7 +237,7 @@ def _single_live_call(
     # OpenAI-compatible endpoints: OpenAI, Fireworks AI, Idemcore
     key_var = ep.env_vars[0]
     api_key = os.environ[key_var].strip()
-    payload = {
+    payload: dict[str, Any] = {
         "model": ep.model_id,
         "messages": [
             {"role": "system", "content": system_message},
@@ -246,6 +249,10 @@ def _single_live_call(
         "n": 1,
         "stream": False,
     }
+    if ep.supports_receipts:
+        # Study prompts and outputs are public, so request full-privacy receipts whose
+        # output_text_hash can be bound to the published text without a salt.
+        payload["idemcore"] = {"privacy": "full"}
     if ep.seed_supported:
         payload["seed"] = DEFAULT_SEED
 
@@ -267,9 +274,27 @@ def _single_live_call(
     }
 
     receipt_result = None
+    receipt_obj: dict[str, Any] | None = None
+    disclosure: dict[str, Any] | None = None
+    share_url: str | None = None
     if ep.supports_receipts:
-        receipt_obj = data.get("idemcore_receipt") or data.get("receipt")
-        receipt_result = verify_receipt_offline(receipt_obj, text).to_dict()
+        idem = data.get("idemcore") if isinstance(data.get("idemcore"), dict) else {}
+        receipt_obj = data.get("idemcore_receipt") or idem.get("receipt") or data.get("receipt")
+        disc = idem.get("disclosure") if isinstance(idem.get("disclosure"), dict) else {}
+        salt = data.get("idemcore_salt") or disc.get("salt")
+        disclosure = {"salt": salt} if salt else None
+        share_url = (
+            data.get("idemcore_share_url")
+            or idem.get("share_url")
+            or (receipt_obj.get("share_url") if isinstance(receipt_obj, dict) else None)
+        )
+        receipt_result = verify_receipt_offline(
+            receipt_obj,
+            text,
+            salt=salt,
+            share_url=share_url,
+            allow_fetch=True,
+        ).to_dict()
 
     return CallOutcome(
         status="ok",
@@ -287,6 +312,9 @@ def _single_live_call(
         attempt=attempt,
         error=None,
         receipt_verification=receipt_result,
+        receipt=receipt_obj if isinstance(receipt_obj, dict) else None,
+        receipt_disclosure=disclosure,
+        share_url=share_url,
     )
 
 
@@ -345,13 +373,14 @@ class DryRunFixtureEngine:
 
         out_sha = hashlib.sha256(text.encode("utf-8")).hexdigest()
         receipt_result = None
+        receipt_obj: dict[str, Any] | None = None
         if ep.supports_receipts:
             payload = {
                 "receipt_id": f"dryrun_{run_date}_{prompt.id}_r{repetition}",
                 "model": ep.model_id,
                 "output_sha256": out_sha,
             }
-            receipt_obj: dict[str, Any] = {
+            receipt_obj = {
                 "receipt_id": payload["receipt_id"],
                 "payload": payload,
                 "public_key": self._pub_hex,
@@ -377,6 +406,9 @@ class DryRunFixtureEngine:
             attempt=1,
             error=None,
             receipt_verification=receipt_result,
+            receipt=receipt_obj,
+            receipt_disclosure=None,
+            share_url=None,
         )
 
 
