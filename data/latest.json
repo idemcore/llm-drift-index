@@ -7,11 +7,11 @@
   "repeats_per_day": 5,
   "window_days": 30,
   "dry_run": false,
-  "status": "awaiting_first_run",
-  "updated_at_utc": null,
-  "days_recorded": 0,
-  "baseline_date": null,
-  "latest_date": null,
+  "status": "active",
+  "updated_at_utc": "2026-12-18T23:57:01Z",
+  "days_recorded": 1,
+  "baseline_date": "2026-12-18",
+  "latest_date": "2026-12-18",
   "disclosure": "This index is operated by Idemcore (MATEIAM COMPANY LIMITED), which is also one of the measured providers.",
   "endpoints": [
     {
@@ -23,9 +23,9 @@
       "weights_family": null,
       "seed_supported": false,
       "supports_receipts": false,
-      "status": "awaiting_first_run",
-      "days_recorded": 0,
-      "baseline_date": null,
+      "status": "completed",
+      "days_recorded": 1,
+      "baseline_date": "2026-12-18",
       "same_day_bit_match": {
         "numerator": 0,
         "denominator": 0,
@@ -64,14 +64,23 @@
       },
       "availability": {
         "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "denominator": 120,
+        "pct": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 3.1
       },
       "identity_change_days": 0,
       "length_finish_count": 0,
-      "daily_series": []
+      "daily_series": [
+        {
+          "date": "2026-12-18",
+          "same_day_bit_match_pct": null,
+          "baseline_bit_match_pct": null,
+          "baseline_drift_pct": null,
+          "receipt_verification_pct": null,
+          "identity_change": false
+        }
+      ]
     },
     {
       "id": "google-gemini-flash",
@@ -82,22 +91,22 @@
       "weights_family": null,
       "seed_supported": true,
       "supports_receipts": false,
-      "status": "awaiting_first_run",
-      "days_recorded": 0,
-      "baseline_date": null,
+      "status": "completed",
+      "days_recorded": 1,
+      "baseline_date": "2026-12-18",
       "same_day_bit_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 24,
+        "denominator": 24,
+        "pct": 100.0,
+        "ci95_low": 86.2,
+        "ci95_high": 100.0
       },
       "same_day_answer_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 23,
+        "denominator": 23,
+        "pct": 100.0,
+        "ci95_low": 85.69,
+        "ci95_high": 100.0
       },
       "baseline_30d_bit_match": {
         "numerator": 0,
@@ -116,21 +125,30 @@
       },
       "receipt_verification": {
         "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "denominator": 120,
+        "pct": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 3.1
       },
       "availability": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 120,
+        "denominator": 120,
+        "pct": 100.0,
+        "ci95_low": 96.9,
+        "ci95_high": 100.0
       },
       "identity_change_days": 0,
-      "length_finish_count": 0,
-      "daily_series": []
+      "length_finish_count": 15,
+      "daily_series": [
+        {
+          "date": "2026-12-18",
+          "same_day_bit_match_pct": 100.0,
+          "baseline_bit_match_pct": null,
+          "baseline_drift_pct": null,
+          "receipt_verification_pct": 0.0,
+          "identity_change": false
+        }
+      ]
     },
     {
       "id": "google-gemini-pro",
@@ -141,22 +159,22 @@
       "weights_family": null,
       "seed_supported": true,
       "supports_receipts": false,
-      "status": "awaiting_first_run",
-      "days_recorded": 0,
-      "baseline_date": null,
+      "status": "completed",
+      "days_recorded": 1,
+      "baseline_date": "2026-12-18",
       "same_day_bit_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 20,
+        "denominator": 24,
+        "pct": 83.33,
+        "ci95_low": 64.15,
+        "ci95_high": 93.32
       },
       "same_day_answer_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 22,
+        "denominator": 23,
+        "pct": 95.65,
+        "ci95_low": 79.01,
+        "ci95_high": 99.23
       },
       "baseline_30d_bit_match": {
         "numerator": 0,
@@ -175,21 +193,30 @@
       },
       "receipt_verification": {
         "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "denominator": 120,
+        "pct": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 3.1
       },
       "availability": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 120,
+        "denominator": 120,
+        "pct": 100.0,
+        "ci95_low": 96.9,
+        "ci95_high": 100.0
       },
       "identity_change_days": 0,
-      "length_finish_count": 0,
-      "daily_series": []
+      "length_finish_count": 2,
+      "daily_series": [
+        {
+          "date": "2026-12-18",
+          "same_day_bit_match_pct": 83.33,
+          "baseline_bit_match_pct": null,
+          "baseline_drift_pct": null,
+          "receipt_verification_pct": 0.0,
+          "identity_change": false
+        }
+      ]
     },
     {
       "id": "vertex-gpt-oss-120b",
@@ -200,22 +227,22 @@
       "weights_family": "gpt-oss-120b",
       "seed_supported": true,
       "supports_receipts": false,
-      "status": "awaiting_first_run",
-      "days_recorded": 0,
-      "baseline_date": null,
+      "status": "completed",
+      "days_recorded": 1,
+      "baseline_date": "2026-12-18",
       "same_day_bit_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 19,
+        "denominator": 24,
+        "pct": 79.17,
+        "ci95_low": 59.53,
+        "ci95_high": 90.76
       },
       "same_day_answer_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 21,
+        "denominator": 23,
+        "pct": 91.3,
+        "ci95_low": 73.2,
+        "ci95_high": 97.58
       },
       "baseline_30d_bit_match": {
         "numerator": 0,
@@ -234,21 +261,30 @@
       },
       "receipt_verification": {
         "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "denominator": 120,
+        "pct": 0.0,
+        "ci95_low": 0.0,
+        "ci95_high": 3.1
       },
       "availability": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 120,
+        "denominator": 120,
+        "pct": 100.0,
+        "ci95_low": 96.9,
+        "ci95_high": 100.0
       },
       "identity_change_days": 0,
       "length_finish_count": 0,
-      "daily_series": []
+      "daily_series": [
+        {
+          "date": "2026-12-18",
+          "same_day_bit_match_pct": 79.17,
+          "baseline_bit_match_pct": null,
+          "baseline_drift_pct": null,
+          "receipt_verification_pct": 0.0,
+          "identity_change": false
+        }
+      ]
     },
     {
       "id": "idemcore-gpt-oss-120b",
@@ -259,22 +295,22 @@
       "weights_family": "gpt-oss-120b",
       "seed_supported": false,
       "supports_receipts": true,
-      "status": "awaiting_first_run",
-      "days_recorded": 0,
-      "baseline_date": null,
+      "status": "completed",
+      "days_recorded": 1,
+      "baseline_date": "2026-12-18",
       "same_day_bit_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 24,
+        "denominator": 24,
+        "pct": 100.0,
+        "ci95_low": 86.2,
+        "ci95_high": 100.0
       },
       "same_day_answer_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 23,
+        "denominator": 23,
+        "pct": 100.0,
+        "ci95_low": 85.69,
+        "ci95_high": 100.0
       },
       "baseline_30d_bit_match": {
         "numerator": 0,
@@ -292,22 +328,31 @@
         "ci95_high": null
       },
       "receipt_verification": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 119,
+        "denominator": 119,
+        "pct": 100.0,
+        "ci95_low": 96.87,
+        "ci95_high": 100.0
       },
       "availability": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
+        "numerator": 119,
+        "denominator": 120,
+        "pct": 99.17,
+        "ci95_low": 95.43,
+        "ci95_high": 99.85
       },
       "identity_change_days": 0,
       "length_finish_count": 0,
-      "daily_series": []
+      "daily_series": [
+        {
+          "date": "2026-12-18",
+          "same_day_bit_match_pct": 100.0,
+          "baseline_bit_match_pct": null,
+          "baseline_drift_pct": null,
+          "receipt_verification_pct": 100.0,
+          "identity_change": false
+        }
+      ]
     }
   ]
 }
