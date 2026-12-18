@@ -30,17 +30,18 @@ class EndpointConfig:
     seed_supported: bool
     supports_receipts: bool
     api_url: str
+    min_max_tokens: int | None = None
 
 
 def default_panel() -> list[EndpointConfig]:
-    """Return the Mid-tier + same-weights gpt-oss-120b pair panel (alphabetical by provider)."""
+    """Return the 5-model Mid-tier + same-weights gpt-oss-120b pair panel (alphabetical by provider)."""
     return [
         EndpointConfig(
             id="anthropic",
-            provider="Anthropic",
-            display_name="Anthropic (Claude Sonnet)",
-            model_id=os.environ.get("DRIFT_ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929"),
-            env_vars=("ANTHROPIC_API_KEY",),
+            provider="Anthropic (via Vertex AI)",
+            display_name="Anthropic via Vertex AI (Claude Sonnet 4.5)",
+            model_id=os.environ.get("DRIFT_ANTHROPIC_MODEL", "claude-sonnet-4-5@20250929"),
+            env_vars=("GCP_VERTEX_SA_JSON", "GOOGLE_APPLICATION_CREDENTIALS", "ANTHROPIC_API_KEY"),
             panel_group="mid-tier",
             weights_family=None,
             seed_supported=False,
@@ -48,30 +49,45 @@ def default_panel() -> list[EndpointConfig]:
             api_url="https://api.anthropic.com/v1/messages",
         ),
         EndpointConfig(
-            id="fireworks-gpt-oss-120b",
-            provider="Fireworks AI",
-            display_name="Fireworks AI (gpt-oss-120b)",
+            id="google-gemini-flash",
+            provider="Google Vertex AI",
+            display_name="Google Vertex AI (Gemini 2.5 Flash)",
             model_id=os.environ.get(
-                "DRIFT_FIREWORKS_MODEL", "accounts/fireworks/models/gpt-oss-120b"
+                "DRIFT_GEMINI_FLASH_MODEL",
+                os.environ.get("DRIFT_GEMINI_MODEL", "gemini-2.5-flash"),
             ),
-            env_vars=("FIREWORKS_API_KEY",),
-            panel_group="same-weights-pair",
-            weights_family="gpt-oss-120b",
-            seed_supported=True,
-            supports_receipts=False,
-            api_url="https://api.fireworks.ai/inference/v1/chat/completions",
-        ),
-        EndpointConfig(
-            id="google-gemini",
-            provider="Google Gemini",
-            display_name="Google Gemini (Flash)",
-            model_id=os.environ.get("DRIFT_GEMINI_MODEL", "gemini-2.5-flash"),
             env_vars=("GCP_VERTEX_SA_JSON", "GOOGLE_APPLICATION_CREDENTIALS", "GEMINI_API_KEY"),
             panel_group="mid-tier",
             weights_family=None,
             seed_supported=True,
             supports_receipts=False,
             api_url="https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        ),
+        EndpointConfig(
+            id="google-gemini-pro",
+            provider="Google Vertex AI",
+            display_name="Google Vertex AI (Gemini 2.5 Pro)",
+            model_id=os.environ.get("DRIFT_GEMINI_PRO_MODEL", "gemini-2.5-pro"),
+            env_vars=("GCP_VERTEX_SA_JSON", "GOOGLE_APPLICATION_CREDENTIALS", "GEMINI_API_KEY"),
+            panel_group="mid-tier",
+            weights_family=None,
+            seed_supported=True,
+            supports_receipts=False,
+            api_url="https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            min_max_tokens=2048,
+        ),
+        EndpointConfig(
+            id="vertex-gpt-oss-120b",
+            provider="Google Vertex AI",
+            display_name="Google Vertex AI (gpt-oss-120b-maas)",
+            model_id=os.environ.get("DRIFT_VERTEX_GPT_OSS_MODEL", "openai/gpt-oss-120b-maas"),
+            env_vars=("GCP_VERTEX_SA_JSON", "GOOGLE_APPLICATION_CREDENTIALS"),
+            panel_group="same-weights-pair",
+            weights_family="gpt-oss-120b",
+            seed_supported=True,
+            supports_receipts=False,
+            api_url="https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/endpoints/openapi/chat/completions",
+            min_max_tokens=1024,
         ),
         EndpointConfig(
             id="idemcore-gpt-oss-120b",
@@ -86,17 +102,5 @@ def default_panel() -> list[EndpointConfig]:
             api_url=os.environ.get(
                 "DRIFT_IDEMCORE_API_URL", "https://api.idemcore.net/v1/chat/completions"
             ),
-        ),
-        EndpointConfig(
-            id="openai",
-            provider="OpenAI",
-            display_name="OpenAI (GPT)",
-            model_id=os.environ.get("DRIFT_OPENAI_MODEL", "gpt-4.1-2025-04-14"),
-            env_vars=("OPENAI_API_KEY",),
-            panel_group="mid-tier",
-            weights_family=None,
-            seed_supported=True,
-            supports_receipts=False,
-            api_url="https://api.openai.com/v1/chat/completions",
         ),
     ]

@@ -16,9 +16,9 @@
   "endpoints": [
     {
       "id": "anthropic",
-      "provider": "Anthropic",
-      "display_name": "Anthropic (Claude Sonnet)",
-      "model_id": "claude-sonnet-4-5-20250929",
+      "provider": "Anthropic (via Vertex AI)",
+      "display_name": "Anthropic via Vertex AI (Claude Sonnet 4.5)",
+      "model_id": "claude-sonnet-4-5@20250929",
       "panel_group": "mid-tier",
       "weights_family": null,
       "seed_supported": false,
@@ -74,12 +74,12 @@
       "daily_series": []
     },
     {
-      "id": "fireworks-gpt-oss-120b",
-      "provider": "Fireworks AI",
-      "display_name": "Fireworks AI (gpt-oss-120b)",
-      "model_id": "accounts/fireworks/models/gpt-oss-120b",
-      "panel_group": "same-weights-pair",
-      "weights_family": "gpt-oss-120b",
+      "id": "google-gemini-flash",
+      "provider": "Google Vertex AI",
+      "display_name": "Google Vertex AI (Gemini 2.5 Flash)",
+      "model_id": "gemini-2.5-flash",
+      "panel_group": "mid-tier",
+      "weights_family": null,
       "seed_supported": true,
       "supports_receipts": false,
       "status": "awaiting_first_run",
@@ -133,12 +133,71 @@
       "daily_series": []
     },
     {
-      "id": "google-gemini",
-      "provider": "Google Gemini",
-      "display_name": "Google Gemini (Flash)",
-      "model_id": "gemini-2.5-flash",
+      "id": "google-gemini-pro",
+      "provider": "Google Vertex AI",
+      "display_name": "Google Vertex AI (Gemini 2.5 Pro)",
+      "model_id": "gemini-2.5-pro",
       "panel_group": "mid-tier",
       "weights_family": null,
+      "seed_supported": true,
+      "supports_receipts": false,
+      "status": "awaiting_first_run",
+      "days_recorded": 0,
+      "baseline_date": null,
+      "same_day_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "same_day_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_drift_pct": null,
+      "baseline_30d_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "receipt_verification": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "availability": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "identity_change_days": 0,
+      "length_finish_count": 0,
+      "daily_series": []
+    },
+    {
+      "id": "vertex-gpt-oss-120b",
+      "provider": "Google Vertex AI",
+      "display_name": "Google Vertex AI (gpt-oss-120b-maas)",
+      "model_id": "openai/gpt-oss-120b-maas",
+      "panel_group": "same-weights-pair",
+      "weights_family": "gpt-oss-120b",
       "seed_supported": true,
       "supports_receipts": false,
       "status": "awaiting_first_run",
@@ -200,65 +259,6 @@
       "weights_family": "gpt-oss-120b",
       "seed_supported": false,
       "supports_receipts": true,
-      "status": "awaiting_first_run",
-      "days_recorded": 0,
-      "baseline_date": null,
-      "same_day_bit_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
-      },
-      "same_day_answer_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
-      },
-      "baseline_30d_bit_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
-      },
-      "baseline_30d_drift_pct": null,
-      "baseline_30d_answer_match": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
-      },
-      "receipt_verification": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
-      },
-      "availability": {
-        "numerator": 0,
-        "denominator": 0,
-        "pct": null,
-        "ci95_low": null,
-        "ci95_high": null
-      },
-      "identity_change_days": 0,
-      "length_finish_count": 0,
-      "daily_series": []
-    },
-    {
-      "id": "openai",
-      "provider": "OpenAI",
-      "display_name": "OpenAI (GPT)",
-      "model_id": "gpt-4.1-2025-04-14",
-      "panel_group": "mid-tier",
-      "weights_family": null,
-      "seed_supported": true,
-      "supports_receipts": false,
       "status": "awaiting_first_run",
       "days_recorded": 0,
       "baseline_date": null,

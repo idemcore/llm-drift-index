@@ -78,7 +78,6 @@ def _safe_headers(headers: Any) -> dict[str, str]:
     return out
 
 
-
 # --- Google Vertex AI authentication (service-account JSON -> OAuth2 access token) ---
 # Credentials come only from the environment: GCP_VERTEX_SA_JSON holds either the
 # service-account JSON itself (GitHub Actions secret) or a path to it;
@@ -87,6 +86,8 @@ def _safe_headers(headers: Any) -> dict[str, str]:
 
 VERTEX_SA_ENV_VARS = ("GCP_VERTEX_SA_JSON", "GOOGLE_APPLICATION_CREDENTIALS")
 DEFAULT_VERTEX_LOCATION = "us-central1"
+DEFAULT_VERTEX_CLAUDE_LOCATION = "global"
+FALLBACK_VERTEX_CLAUDE_LOCATION = "us-east5"
 _VERTEX_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 _DEFAULT_TOKEN_URI = "https://oauth2.googleapis.com/token"
 _vertex_token_cache: dict[str, tuple[str, float]] = {}
@@ -189,6 +190,39 @@ def vertex_generate_content_url(project_id: str, model_id: str, location: str | 
         f"/locations/{urllib.parse.quote(loc, safe='')}/publishers/google/models/{model}:generateContent"
     )
 
+
+def vertex_openapi_chat_url(project_id: str, location: str | None = None) -> str:
+    loc = (location or os.environ.get("DRIFT_VERTEX_OPENAPI_LOCATION", "") or "global").strip()
+    host = "aiplatform.googleapis.com" if loc == "global" else f"{loc}-aiplatform.googleapis.com"
+    return (
+        f"https://{host}/v1/projects/{urllib.parse.quote(project_id, safe='')}"
+        f"/locations/{urllib.parse.quote(loc, safe='')}/endpoints/openapi/chat/completions"
+    )
+
+
+def vertex_anthropic_raw_predict_url(
+    project_id: str, model_id: str, location: str | None = None
+) -> str:
+    loc = (
+        location
+        or os.environ.get("VERTEX_CLAUDE_LOCATION", "")
+        or os.environ.get("DRIFT_VERTEX_CLAUDE_LOCATION", "")
+        or DEFAULT_VERTEX_CLAUDE_LOCATION
+    ).strip()
+    host = "aiplatform.googleapis.com" if loc == "global" else f"{loc}-aiplatform.googleapis.com"
+    model = model_id.split("/")[-1]
+    return (
+        f"https://{host}/v1/projects/{urllib.parse.quote(project_id, safe='')}"
+        f"/locations/{urllib.parse.quote(loc, safe='')}/publishers/anthropic/models/{model}:rawPredict"
+    )
+
+
+def _effective_max_tokens(ep: EndpointConfig, prompt: PromptSpec) -> int:
+    if ep.min_max_tokens and ep.min_max_tokens > prompt.max_tokens:
+        return ep.min_max_tokens
+    return prompt.max_tokens
+
+
 def has_credentials(ep: EndpointConfig) -> bool:
     return any(bool(os.environ.get(var, "").strip()) for var in ep.env_vars)
 
@@ -252,6 +286,24 @@ def _execute_with_retries(
     )
 
 
+def _extract_openai_message_text(choice: dict[str, Any]) -> tuple[str, str | None]:
+    """Extract text from an OpenAI-compatible choice, handling reasoning models cleanly.
+
+    Reasoning models (e.g. Vertex openai/gpt-oss-120b-maas) can return content=None with
+    reasoning_content populated if truncated before emitting the final answer. Never
+    silently collapse a reasoning-only response into an empty string.
+    """
+    msg = choice.get("message") or {}
+    content = msg.get("content")
+    reasoning = msg.get("reasoning_content")
+    finish_reason = choice.get("finish_reason")
+    if isinstance(content, str) and content != "":
+        return content, finish_reason
+    if isinstance(reasoning, str) and reasoning != "":
+        return f"[reasoning_only]\n{reasoning}", finish_reason or "length"
+    return "", finish_reason
+
+
 def _single_live_call(
     ep: EndpointConfig,
     system_message: str,
@@ -259,25 +311,65 @@ def _single_live_call(
     attempt: int,
     t_sent: str,
 ) -> CallOutcome:
+    max_tokens = _effective_max_tokens(ep, prompt)
+
     if ep.id == "anthropic":
-        api_key = os.environ["ANTHROPIC_API_KEY"].strip()
-        payload = {
-            "model": ep.model_id,
-            "system": system_message,
-            "messages": [{"role": "user", "content": prompt.prompt}],
-            "temperature": DEFAULT_TEMPERATURE,
-            "top_p": DEFAULT_TOP_P,
-            "max_tokens": prompt.max_tokens,
-        }
-        status, meta, data = _post_json(
-            ep.api_url,
-            {
+        if vertex_credentials_configured():
+            sa = _load_vertex_service_account()
+            token = _vertex_access_token(sa)
+            explicit_loc = (
+                os.environ.get("VERTEX_CLAUDE_LOCATION", "").strip()
+                or os.environ.get("DRIFT_VERTEX_CLAUDE_LOCATION", "").strip()
+            )
+            locations = (
+                [explicit_loc]
+                if explicit_loc
+                else [DEFAULT_VERTEX_CLAUDE_LOCATION, FALLBACK_VERTEX_CLAUDE_LOCATION]
+            )
+            payload = {
+                "anthropic_version": "vertex-2023-10-16",
+                "system": system_message,
+                "messages": [{"role": "user", "content": prompt.prompt}],
+                "temperature": DEFAULT_TEMPERATURE,
+                "max_tokens": max_tokens,
+            }
+            headers = {
                 "Content-Type": "application/json",
-                "x-api-key": api_key,
-                "anthropic-version": "2023-06-01",
-            },
-            payload,
-        )
+                "Authorization": f"Bearer {token}",
+            }
+            status = 0
+            meta: dict[str, str] = {}
+            data: dict[str, Any] = {}
+            for idx, loc in enumerate(locations):
+                url = vertex_anthropic_raw_predict_url(sa["project_id"], ep.model_id, location=loc)
+                try:
+                    status, meta, data = _post_json(url, headers, payload)
+                    break
+                except urllib.error.HTTPError as exc:
+                    if exc.code == 404 and idx + 1 < len(locations):
+                        continue
+                    raise
+        else:
+            api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+            if not api_key:
+                raise ValueError("Anthropic credentials required (Vertex SA JSON or ANTHROPIC_API_KEY)")
+            direct_model = ep.model_id.replace("@", "-")
+            payload = {
+                "model": direct_model,
+                "system": system_message,
+                "messages": [{"role": "user", "content": prompt.prompt}],
+                "temperature": DEFAULT_TEMPERATURE,
+                "max_tokens": max_tokens,
+            }
+            status, meta, data = _post_json(
+                ep.api_url,
+                {
+                    "Content-Type": "application/json",
+                    "x-api-key": api_key,
+                    "anthropic-version": "2023-06-01",
+                },
+                payload,
+            )
         t_recv = _utc_now_iso()
         blocks = data.get("content") or []
         text = "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
@@ -303,7 +395,7 @@ def _single_live_call(
             error=None,
         )
 
-    if ep.id == "google-gemini":
+    if ep.id.startswith("google-gemini"):
         if vertex_credentials_configured():
             # Vertex AI path (service account); project_id comes from the SA JSON.
             sa = _load_vertex_service_account()
@@ -326,7 +418,7 @@ def _single_live_call(
                 "temperature": DEFAULT_TEMPERATURE,
                 "topP": DEFAULT_TOP_P,
                 "seed": DEFAULT_SEED,
-                "maxOutputTokens": prompt.max_tokens,
+                "maxOutputTokens": max_tokens,
             },
         }
         status, meta, data = _post_json(url, gemini_headers, payload)
@@ -359,10 +451,17 @@ def _single_live_call(
             error=None,
         )
 
-    # OpenAI-compatible endpoints: OpenAI, Fireworks AI, Idemcore
-    key_var = ep.env_vars[0]
-    api_key = os.environ[key_var].strip()
-    payload: dict[str, Any] = {
+    # OpenAI-compatible endpoints: Vertex AI OpenAPI (gpt-oss-120b-maas), Idemcore, or OpenAI
+    if ep.id == "vertex-gpt-oss-120b":
+        sa = _load_vertex_service_account()
+        url = vertex_openapi_chat_url(sa["project_id"])
+        auth_token = _vertex_access_token(sa)
+    else:
+        key_var = ep.env_vars[0]
+        auth_token = os.environ[key_var].strip()
+        url = ep.api_url
+
+    payload = {
         "model": ep.model_id,
         "messages": [
             {"role": "system", "content": system_message},
@@ -370,7 +469,7 @@ def _single_live_call(
         ],
         "temperature": DEFAULT_TEMPERATURE,
         "top_p": DEFAULT_TOP_P,
-        "max_tokens": prompt.max_tokens,
+        "max_tokens": max_tokens,
         "n": 1,
         "stream": False,
     }
@@ -382,16 +481,16 @@ def _single_live_call(
         payload["seed"] = DEFAULT_SEED
 
     status, meta, data = _post_json(
-        ep.api_url,
+        url,
         {
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
+            "Authorization": f"Bearer {auth_token}",
         },
         payload,
     )
     t_recv = _utc_now_iso()
     choice = (data.get("choices") or [{}])[0]
-    text = ((choice.get("message") or {}).get("content")) or ""
+    text, finish_reason = _extract_openai_message_text(choice)
     usage_raw = data.get("usage") or {}
     usage = {
         "input_tokens": int(usage_raw.get("prompt_tokens", 0)),
@@ -429,7 +528,7 @@ def _single_live_call(
         returned_model=data.get("model"),
         system_fingerprint=data.get("system_fingerprint"),
         provider_request_id=meta.get("x-request-id") or data.get("id"),
-        finish_reason=choice.get("finish_reason"),
+        finish_reason=finish_reason,
         usage=usage,
         http_metadata=meta,
         t_sent_utc=t_sent,
@@ -491,9 +590,9 @@ class DryRunFixtureEngine:
         base = _DRY_RUN_ANSWERS.get(prompt.id, "ok")
 
         text = base
-        if ep.id in ("openai", "anthropic", "google-gemini") and prompt.id == "F2" and repetition == 5:
+        if ep.id in ("anthropic", "google-gemini-flash", "google-gemini-pro") and prompt.id == "F2" and repetition == 5:
             text = base.replace("daytime sky", "clear sky")
-        elif ep.id == "fireworks-gpt-oss-120b" and prompt.id in ("F2", "C1") and repetition == 4:
+        elif ep.id == "vertex-gpt-oss-120b" and prompt.id in ("F2", "C1") and repetition == 4:
             text = base + " "
 
         out_sha = hashlib.sha256(text.encode("utf-8")).hexdigest()

@@ -8,27 +8,48 @@ Public, open-source daily benchmark measuring same-day repeatability and 30-day 
 
 ## Disclosure
 
-This index is maintained by [Idemcore](https://idemcore.net), which operates a deterministic AI inference service included as one of the measured endpoints (paired on identical open weights `gpt-oss-120b` alongside an independent inference provider). Every prompt, runner script, raw response hash, and daily JSON output is published openly in this repository so any third party can audit or reproduce the measurements independently.
+This index is maintained by [Idemcore](https://idemcore.net) (MATEIAM COMPANY LIMITED), which operates a deterministic integer-core AI inference service included as one of the measured endpoints. To provide a fair same-weights comparison, Idemcore `gpt-oss-120b` is paired alongside an independent floating-point serving stack running the identical open weights (`openai/gpt-oss-120b-maas` on Google Cloud Vertex AI). All third-party cloud providers and model names are identified strictly as measured endpoints with no implied partnership or endorsement. Every prompt, runner script, raw response hash, and daily JSON output is published openly in this repository so any third party can audit or reproduce the measurements independently.
 
-## Status
+## Measured Panel (5 Endpoints)
 
-Day 0 — repository initialized; automated runner and dashboard PR in progress.
+| Endpoint ID | Provider | Model ID | Panel Group | Credentials |
+| --- | --- | --- | --- | --- |
+| `anthropic` | Anthropic (via Vertex AI) | `claude-sonnet-4-5@20250929` | `mid-tier` | `GCP_VERTEX_SA_JSON` (or direct `ANTHROPIC_API_KEY` fallback) |
+| `google-gemini-flash` | Google Vertex AI | `gemini-2.5-flash` | `mid-tier` | `GCP_VERTEX_SA_JSON` (or `GEMINI_API_KEY` fallback) |
+| `google-gemini-pro` | Google Vertex AI | `gemini-2.5-pro` | `mid-tier` | `GCP_VERTEX_SA_JSON` (or `GEMINI_API_KEY` fallback) |
+| `vertex-gpt-oss-120b` | Google Vertex AI | `openai/gpt-oss-120b-maas` | `same-weights-pair` | `GCP_VERTEX_SA_JSON` |
+| `idemcore-gpt-oss-120b` | Idemcore | `gpt-oss-120b` | `same-weights-pair` | `IDEMCORE_API_KEY` |
+
+### Same-Weights Control (`gpt-oss-120b`)
+
+- **Idemcore (`gpt-oss-120b`)** runs deterministic integer-core inference with signed Ed25519 receipts verified offline.
+- **Google Vertex AI (`openai/gpt-oss-120b-maas`)** serves the same open weights over Vertex AI's OpenAI-compatible global endpoint (`locations/global/endpoints/openapi/chat/completions`).
+
+Because `openai/gpt-oss-120b-maas` and `gemini-2.5-pro` emit reasoning tokens before their final answer, the runner applies an endpoint-level minimum `max_tokens` floor (`1024` and `2048`, respectively) and explicitly records `[reasoning_only]` output rather than silently collapsing a truncated reasoning response into an empty string.
 
 ## Credentials (GitHub Actions secrets)
 
-The daily workflow reads provider credentials only from repository secrets; missing credentials make that endpoint `skipped_no_key` without failing the run.
+The daily workflow reads provider credentials only from repository secrets; missing credentials mark that endpoint `skipped_no_key` without failing the run.
 
-| Endpoint | Secret(s) |
+| Secret | Used By |
 | --- | --- |
-| OpenAI | `OPENAI_API_KEY` |
-| Anthropic | `ANTHROPIC_API_KEY` |
-| Google Gemini | `GCP_VERTEX_SA_JSON` (preferred) or `GEMINI_API_KEY` |
-| Fireworks AI | `FIREWORKS_API_KEY` |
-| Idemcore | `IDEMCORE_API_KEY` |
+| `IDEMCORE_API_KEY` | Idemcore (`gpt-oss-120b`) |
+| `GCP_VERTEX_SA_JSON` | Google Vertex AI (`openai/gpt-oss-120b-maas`, `gemini-2.5-flash`, `gemini-2.5-pro`) and Anthropic via Vertex AI (`claude-sonnet-4-5@20250929`) |
+| `ANTHROPIC_API_KEY` *(optional fallback)* | Direct Anthropic Messages API for external auditors without Vertex AI |
+| `GEMINI_API_KEY` *(optional fallback)* | Google AI Studio (Gemini Developer API) for external auditors without Vertex AI |
 
-### Google Gemini: Vertex AI or Google AI Studio
+### Google Cloud Vertex AI Configuration
 
-- **Vertex AI (preferred):** set `GCP_VERTEX_SA_JSON` to a Google Cloud service-account JSON key (the JSON content itself, as stored in the Actions secret) or to a path to that file. Locally, `GOOGLE_APPLICATION_CREDENTIALS` pointing at the JSON file also works. The runner signs a short-lived RS256 JWT with the service account key, exchanges it at Google's OAuth token endpoint for an access token, and calls `gemini-2.5-flash` on Vertex AI in `us-central1` (`DRIFT_VERTEX_LOCATION` overrides the region; `global` is supported). The Google Cloud project ID is read from the service-account JSON at runtime and is never stored in this repository.
-- **Google AI Studio fallback:** if neither Vertex variable is set, the runner calls the Gemini Developer API with `GEMINI_API_KEY` (sent in the `x-goog-api-key` header), so external auditors can reproduce the Gemini measurements with an AI Studio key.
+When `GCP_VERTEX_SA_JSON` (inline JSON or file path) or `GOOGLE_APPLICATION_CREDENTIALS` (file path) is set, the runner mints a short-lived RS256 OAuth2 access token and reads `project_id` dynamically from the service-account JSON — zero GCP project IDs or credentials are stored in this repository.
 
-Never commit service-account JSON files or API keys.
+- **Gemini models:** default location `us-central1` (override with `DRIFT_VERTEX_LOCATION`).
+- **Vertex OpenAI-compatible (`openai/gpt-oss-120b-maas`):** default location `global` (override with `DRIFT_VERTEX_OPENAPI_LOCATION`).
+- **Anthropic Claude via Vertex `rawPredict`:** default location `global` with automatic fallback to `us-east5` on HTTP 404 (override with `VERTEX_CLAUDE_LOCATION`).
+
+## Local Verification & Dry Run
+
+```bash
+pip install -e ".[dev]"
+pytest -v
+python -m runner --prompts prompts/v1.json --dry-run --output-dir /tmp/drift-dry-run
+```
