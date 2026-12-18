@@ -9,10 +9,13 @@ import json
 import os
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
@@ -74,6 +77,117 @@ def _safe_headers(headers: Any) -> dict[str, str]:
             out[lk] = str(v)
     return out
 
+
+
+# --- Google Vertex AI authentication (service-account JSON -> OAuth2 access token) ---
+# Credentials come only from the environment: GCP_VERTEX_SA_JSON holds either the
+# service-account JSON itself (GitHub Actions secret) or a path to it;
+# GOOGLE_APPLICATION_CREDENTIALS holds a path (standard Google convention) and may
+# also hold the JSON. project_id is read from the JSON at runtime, never hardcoded.
+
+VERTEX_SA_ENV_VARS = ("GCP_VERTEX_SA_JSON", "GOOGLE_APPLICATION_CREDENTIALS")
+DEFAULT_VERTEX_LOCATION = "us-central1"
+_VERTEX_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
+_DEFAULT_TOKEN_URI = "https://oauth2.googleapis.com/token"
+_vertex_token_cache: dict[str, tuple[str, float]] = {}
+
+
+def vertex_credentials_configured() -> bool:
+    return any(bool(os.environ.get(v, "").strip()) for v in VERTEX_SA_ENV_VARS)
+
+
+def _load_vertex_service_account() -> dict[str, Any]:
+    source = ""
+    for var in VERTEX_SA_ENV_VARS:
+        source = os.environ.get(var, "").strip()
+        if source:
+            break
+    if not source:
+        raise ValueError("vertex_credentials_missing")
+    raw = source
+    if not source.startswith("{"):
+        try:
+            with open(source, encoding="utf-8") as fh:
+                raw = fh.read()
+        except OSError:
+            raise ValueError("vertex_credentials_unreadable") from None
+    try:
+        info = json.loads(raw)
+    except ValueError:
+        raise ValueError("vertex_credentials_invalid_json") from None
+    if not isinstance(info, dict) or info.get("type") != "service_account":
+        raise ValueError("vertex_credentials_not_service_account")
+    for field in ("project_id", "client_email", "private_key"):
+        if not str(info.get(field, "")).strip():
+            raise ValueError("vertex_credentials_incomplete")
+    return info
+
+
+def _b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _service_account_jwt(sa: dict[str, Any], now: int | None = None) -> str:
+    iat = int(time.time()) if now is None else now
+    header = {"alg": "RS256", "typ": "JWT"}
+    if sa.get("private_key_id"):
+        header["kid"] = sa["private_key_id"]
+    claims = {
+        "iss": sa["client_email"],
+        "scope": _VERTEX_SCOPE,
+        "aud": sa.get("token_uri") or _DEFAULT_TOKEN_URI,
+        "iat": iat,
+        "exp": iat + 3600,
+    }
+    signing_input = (
+        _b64url(json.dumps(header, separators=(",", ":")).encode("utf-8"))
+        + "."
+        + _b64url(json.dumps(claims, separators=(",", ":")).encode("utf-8"))
+    )
+    try:
+        key = serialization.load_pem_private_key(sa["private_key"].encode("utf-8"), password=None)
+        signature = key.sign(signing_input.encode("ascii"), padding.PKCS1v15(), hashes.SHA256())
+    except (ValueError, TypeError):
+        raise ValueError("vertex_credentials_bad_private_key") from None
+    return signing_input + "." + _b64url(signature)
+
+
+def _vertex_access_token(sa: dict[str, Any]) -> str:
+    cache_key = hashlib.sha256(
+        (sa["client_email"] + "|" + str(sa.get("private_key_id", ""))).encode("utf-8")
+    ).hexdigest()
+    cached = _vertex_token_cache.get(cache_key)
+    if cached and cached[1] > time.time() + 120:
+        return cached[0]
+    body = urllib.parse.urlencode(
+        {
+            "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+            "assertion": _service_account_jwt(sa),
+        }
+    ).encode("ascii")
+    req = urllib.request.Request(
+        sa.get("token_uri") or _DEFAULT_TOKEN_URI,
+        data=body,
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=DEFAULT_TIMEOUT_SECONDS) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    token = data.get("access_token")
+    if not token:
+        raise ValueError("vertex_token_missing")
+    _vertex_token_cache[cache_key] = (token, time.time() + int(data.get("expires_in", 3600)))
+    return token
+
+
+def vertex_generate_content_url(project_id: str, model_id: str, location: str | None = None) -> str:
+    loc = (location or os.environ.get("DRIFT_VERTEX_LOCATION", "") or DEFAULT_VERTEX_LOCATION).strip()
+    host = "aiplatform.googleapis.com" if loc == "global" else f"{loc}-aiplatform.googleapis.com"
+    model = model_id.split("/")[-1]
+    return (
+        f"https://{host}/v1/projects/{urllib.parse.quote(project_id, safe='')}"
+        f"/locations/{urllib.parse.quote(loc, safe='')}/publishers/google/models/{model}:generateContent"
+    )
 
 def has_credentials(ep: EndpointConfig) -> bool:
     return any(bool(os.environ.get(var, "").strip()) for var in ep.env_vars)
@@ -190,10 +304,21 @@ def _single_live_call(
         )
 
     if ep.id == "google-gemini":
-        api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-        if not api_key:
-            raise RuntimeError("GEMINI_API_KEY required for Gemini REST endpoint")
-        url = ep.api_url.format(model=ep.model_id) + f"?key={api_key}"
+        if vertex_credentials_configured():
+            # Vertex AI path (service account); project_id comes from the SA JSON.
+            sa = _load_vertex_service_account()
+            url = vertex_generate_content_url(sa["project_id"], ep.model_id)
+            gemini_headers = {
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {_vertex_access_token(sa)}",
+            }
+        else:
+            # Google AI Studio (Gemini Developer API) fallback for external auditors.
+            api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+            if not api_key:
+                raise ValueError("Gemini credentials required (Vertex SA JSON or GEMINI_API_KEY)")
+            url = ep.api_url.format(model=ep.model_id)
+            gemini_headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
         payload = {
             "systemInstruction": {"parts": [{"text": system_message}]},
             "contents": [{"role": "user", "parts": [{"text": prompt.prompt}]}],
@@ -204,7 +329,7 @@ def _single_live_call(
                 "maxOutputTokens": prompt.max_tokens,
             },
         }
-        status, meta, data = _post_json(url, {"Content-Type": "application/json"}, payload)
+        status, meta, data = _post_json(url, gemini_headers, payload)
         t_recv = _utc_now_iso()
         cand = (data.get("candidates") or [{}])[0]
         parts = (cand.get("content") or {}).get("parts") or []

@@ -361,3 +361,8 @@ Operational notes:
 - Together AI: https://www.together.ai/pricing
 - Idemcore: https://idemcore.net/pricing (hosted Qwen models $0.40 / $0.80; gpt-oss-120b $0.75 / $3.00)
 - Idemcore preprint v1.6: https://doi.org/10.5281/zenodo.25252917
+
+
+## Gemini credentials: Vertex AI support
+
+The Gemini endpoint accepts either a Google Cloud Vertex AI service account (`GCP_VERTEX_SA_JSON`, or `GOOGLE_APPLICATION_CREDENTIALS` as a file path) or a Google AI Studio key (`GEMINI_API_KEY`). When Vertex credentials are present they take precedence: the runner exchanges a signed service-account JWT for an OAuth access token and calls `publishers/google/models/{model}:generateContent` on Vertex AI (`us-central1` by default). The project ID is taken from the service-account JSON at runtime and is not recorded in the repository or in published data. Request parameters (`temperature=0`, `top_p=1`, `seed=42`) are identical on both paths.

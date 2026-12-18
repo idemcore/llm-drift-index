@@ -66,7 +66,7 @@ def default_panel() -> list[EndpointConfig]:
             provider="Google Gemini",
             display_name="Google Gemini (Flash)",
             model_id=os.environ.get("DRIFT_GEMINI_MODEL", "gemini-2.5-flash"),
-            env_vars=("GEMINI_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS"),
+            env_vars=("GCP_VERTEX_SA_JSON", "GOOGLE_APPLICATION_CREDENTIALS", "GEMINI_API_KEY"),
             panel_group="mid-tier",
             weights_family=None,
             seed_supported=True,

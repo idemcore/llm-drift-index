@@ -29,6 +29,7 @@ def test_missing_keys_skip_gracefully(tmp_path: Path, monkeypatch: pytest.Monkey
         "ANTHROPIC_API_KEY",
         "GEMINI_API_KEY",
         "GOOGLE_APPLICATION_CREDENTIALS",
+        "GCP_VERTEX_SA_JSON",
         "FIREWORKS_API_KEY",
         "IDEMCORE_API_KEY",
     ):

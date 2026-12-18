@@ -5,3 +5,9 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+# Never commit Google credentials
+*service-account*.json
+*service_account*.json
+*sa-key*.json
+.vertex*.json
+application_default_credentials.json
