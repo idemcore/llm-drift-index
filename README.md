@@ -14,7 +14,7 @@ This index is maintained by [Idemcore](https://idemcore.net) (MATEIAM COMPANY LI
 
 | Endpoint ID | Provider | Model ID | Panel Group | Credentials |
 | --- | --- | --- | --- | --- |
-| `anthropic` | Anthropic (via Vertex AI) | `claude-sonnet-4-5@20250929` | `mid-tier` | `GCP_VERTEX_SA_JSON` (or direct `ANTHROPIC_API_KEY` fallback) |
+| `anthropic` | Anthropic (via Vertex AI) | `claude-sonnet-5-5` | `mid-tier` | `GCP_VERTEX_SA_JSON` (or direct `ANTHROPIC_API_KEY` fallback) |
 | `google-gemini-flash` | Google Vertex AI | `gemini-2.5-flash` | `mid-tier` | `GCP_VERTEX_SA_JSON` (or `GEMINI_API_KEY` fallback) |
 | `google-gemini-pro` | Google Vertex AI | `gemini-2.5-pro` | `mid-tier` | `GCP_VERTEX_SA_JSON` (or `GEMINI_API_KEY` fallback) |
 | `vertex-gpt-oss-120b` | Google Vertex AI | `openai/gpt-oss-120b-maas` | `same-weights-pair` | `GCP_VERTEX_SA_JSON` |
@@ -34,7 +34,7 @@ The daily workflow reads provider credentials only from repository secrets; miss
 | Secret | Used By |
 | --- | --- |
 | `IDEMCORE_API_KEY` | Idemcore (`gpt-oss-120b`) |
-| `GCP_VERTEX_SA_JSON` | Google Vertex AI (`openai/gpt-oss-120b-maas`, `gemini-2.5-flash`, `gemini-2.5-pro`) and Anthropic via Vertex AI (`claude-sonnet-4-5@20250929`) |
+| `GCP_VERTEX_SA_JSON` | Google Vertex AI (`openai/gpt-oss-120b-maas`, `gemini-2.5-flash`, `gemini-2.5-pro`) and Anthropic via Vertex AI (`claude-sonnet-5-5`) |
 | `ANTHROPIC_API_KEY` *(optional fallback)* | Direct Anthropic Messages API for external auditors without Vertex AI |
 | `GEMINI_API_KEY` *(optional fallback)* | Google AI Studio (Gemini Developer API) for external auditors without Vertex AI |
 

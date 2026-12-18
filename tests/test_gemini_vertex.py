@@ -71,7 +71,7 @@ GEMINI_RESPONSE = {
 
 CLAUDE_RESPONSE = {
     "id": "msg_test_1",
-    "model": "claude-sonnet-4-5-20250929",
+    "model": "claude-sonnet-5-5",
     "content": [{"type": "text", "text": "hi"}],
     "stop_reason": "end_turn",
     "usage": {"input_tokens": 5, "output_tokens": 2},
@@ -103,7 +103,7 @@ class _FakeResp(io.BytesIO):
 
 def test_panel_lists_vertex_env_vars_for_all_four_vertex_models() -> None:
     for ep_id, expected_model in (
-        ("anthropic", "claude-sonnet-4-5@20250929"),
+        ("anthropic", "claude-sonnet-5-5"),
         ("google-gemini-flash", "gemini-2.5-flash"),
         ("google-gemini-pro", "gemini-2.5-pro"),
         ("vertex-gpt-oss-120b", "openai/gpt-oss-120b-maas"),
@@ -155,16 +155,16 @@ def test_vertex_urls_use_project_from_json() -> None:
         "/locations/global/endpoints/openapi/chat/completions"
     )
     assert providers.vertex_anthropic_raw_predict_url(
-        "example-test-project", "claude-sonnet-4-5@20250929"
+        "example-test-project", "claude-sonnet-5-5"
     ) == (
         "https://aiplatform.googleapis.com/v1/projects/example-test-project"
-        "/locations/global/publishers/anthropic/models/claude-sonnet-4-5@20250929:rawPredict"
+        "/locations/global/publishers/anthropic/models/claude-sonnet-5-5:rawPredict"
     )
     assert providers.vertex_anthropic_raw_predict_url(
-        "example-test-project", "claude-sonnet-4-5@20250929", location="us-east5"
+        "example-test-project", "claude-sonnet-5-5", location="us-east5"
     ) == (
         "https://us-east5-aiplatform.googleapis.com/v1/projects/example-test-project"
-        "/locations/us-east5/publishers/anthropic/models/claude-sonnet-4-5@20250929:rawPredict"
+        "/locations/us-east5/publishers/anthropic/models/claude-sonnet-5-5:rawPredict"
     )
 
 
@@ -279,7 +279,7 @@ def test_anthropic_falls_back_to_direct_api_key(monkeypatch: pytest.MonkeyPatch)
     url, headers, payload = seen[0]
     assert url == "https://api.anthropic.com/v1/messages"
     assert headers["x-api-key"] == "direct-ant-key"
-    assert payload["model"] == "claude-sonnet-4-5-20250929"
+    assert payload["model"] == "claude-sonnet-5-5"
 
 
 def test_gemini_without_credentials_records_missing(monkeypatch: pytest.MonkeyPatch) -> None:

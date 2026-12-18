@@ -17,8 +17,8 @@
     {
       "id": "anthropic",
       "provider": "Anthropic (via Vertex AI)",
-      "display_name": "Anthropic via Vertex AI (Claude Sonnet 4.5)",
-      "model_id": "claude-sonnet-4-5@20250929",
+      "display_name": "Anthropic via Vertex AI (Claude Sonnet 5.5)",
+      "model_id": "claude-sonnet-5-5",
       "panel_group": "mid-tier",
       "weights_family": null,
       "seed_supported": false,

@@ -39,8 +39,8 @@ def default_panel() -> list[EndpointConfig]:
         EndpointConfig(
             id="anthropic",
             provider="Anthropic (via Vertex AI)",
-            display_name="Anthropic via Vertex AI (Claude Sonnet 4.5)",
-            model_id=os.environ.get("DRIFT_ANTHROPIC_MODEL", "claude-sonnet-4-5@20250929"),
+            display_name="Anthropic via Vertex AI (Claude Sonnet 5.5)",
+            model_id=os.environ.get("DRIFT_ANTHROPIC_MODEL", "claude-sonnet-5-5"),
             env_vars=("GCP_VERTEX_SA_JSON", "GOOGLE_APPLICATION_CREDENTIALS", "ANTHROPIC_API_KEY"),
             panel_group="mid-tier",
             weights_family=None,

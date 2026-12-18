@@ -44,7 +44,7 @@ jobs:
         if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}
         env:
           IDEMCORE_API_KEY: ${{ secrets.IDEMCORE_API_KEY }}
-          # Vertex AI service-account JSON (powers Vertex gpt-oss-120b-maas, Claude Sonnet 4.5, Gemini 2.5 Flash & Pro);
+          # Vertex AI service-account JSON (powers Vertex gpt-oss-120b-maas, Claude Sonnet 5.5, Gemini 2.5 Flash & Pro);
           # project_id is loaded dynamically from the JSON at runtime.
           GCP_VERTEX_SA_JSON: ${{ secrets.GCP_VERTEX_SA_JSON }}
           # Optional direct-API fallbacks for external auditors or overrides:
