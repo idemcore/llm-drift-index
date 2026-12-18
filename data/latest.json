@@ -1,0 +1,313 @@
+{
+  "schema_version": "1.0",
+  "protocol_version": "v1",
+  "suite_version": "v1",
+  "suite_sha256": "1376eec2606968bfc8747934e3a8034011ec5ed9d0bc3714fe7264d948b2f3c1",
+  "prompt_count": 24,
+  "repeats_per_day": 5,
+  "window_days": 30,
+  "dry_run": false,
+  "status": "awaiting_first_run",
+  "updated_at_utc": null,
+  "days_recorded": 0,
+  "baseline_date": null,
+  "latest_date": null,
+  "disclosure": "This index is operated by Idemcore (MATEIAM COMPANY LIMITED), which is also one of the measured providers.",
+  "endpoints": [
+    {
+      "id": "anthropic",
+      "provider": "Anthropic",
+      "display_name": "Anthropic (Claude Sonnet)",
+      "model_id": "claude-sonnet-4-5-20250929",
+      "panel_group": "mid-tier",
+      "weights_family": null,
+      "seed_supported": false,
+      "supports_receipts": false,
+      "status": "awaiting_first_run",
+      "days_recorded": 0,
+      "baseline_date": null,
+      "same_day_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "same_day_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_drift_pct": null,
+      "baseline_30d_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "receipt_verification": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "availability": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "identity_change_days": 0,
+      "length_finish_count": 0,
+      "daily_series": []
+    },
+    {
+      "id": "fireworks-gpt-oss-120b",
+      "provider": "Fireworks AI",
+      "display_name": "Fireworks AI (gpt-oss-120b)",
+      "model_id": "accounts/fireworks/models/gpt-oss-120b",
+      "panel_group": "same-weights-pair",
+      "weights_family": "gpt-oss-120b",
+      "seed_supported": true,
+      "supports_receipts": false,
+      "status": "awaiting_first_run",
+      "days_recorded": 0,
+      "baseline_date": null,
+      "same_day_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "same_day_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_drift_pct": null,
+      "baseline_30d_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "receipt_verification": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "availability": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "identity_change_days": 0,
+      "length_finish_count": 0,
+      "daily_series": []
+    },
+    {
+      "id": "google-gemini",
+      "provider": "Google Gemini",
+      "display_name": "Google Gemini (Flash)",
+      "model_id": "gemini-2.5-flash",
+      "panel_group": "mid-tier",
+      "weights_family": null,
+      "seed_supported": true,
+      "supports_receipts": false,
+      "status": "awaiting_first_run",
+      "days_recorded": 0,
+      "baseline_date": null,
+      "same_day_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "same_day_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_drift_pct": null,
+      "baseline_30d_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "receipt_verification": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "availability": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "identity_change_days": 0,
+      "length_finish_count": 0,
+      "daily_series": []
+    },
+    {
+      "id": "idemcore-gpt-oss-120b",
+      "provider": "Idemcore",
+      "display_name": "Idemcore (gpt-oss-120b)",
+      "model_id": "gpt-oss-120b",
+      "panel_group": "same-weights-pair",
+      "weights_family": "gpt-oss-120b",
+      "seed_supported": false,
+      "supports_receipts": true,
+      "status": "awaiting_first_run",
+      "days_recorded": 0,
+      "baseline_date": null,
+      "same_day_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "same_day_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_drift_pct": null,
+      "baseline_30d_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "receipt_verification": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "availability": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "identity_change_days": 0,
+      "length_finish_count": 0,
+      "daily_series": []
+    },
+    {
+      "id": "openai",
+      "provider": "OpenAI",
+      "display_name": "OpenAI (GPT)",
+      "model_id": "gpt-4.1-2025-04-14",
+      "panel_group": "mid-tier",
+      "weights_family": null,
+      "seed_supported": true,
+      "supports_receipts": false,
+      "status": "awaiting_first_run",
+      "days_recorded": 0,
+      "baseline_date": null,
+      "same_day_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "same_day_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_bit_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "baseline_30d_drift_pct": null,
+      "baseline_30d_answer_match": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "receipt_verification": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "availability": {
+        "numerator": 0,
+        "denominator": 0,
+        "pct": null,
+        "ci95_low": null,
+        "ci95_high": null
+      },
+      "identity_change_days": 0,
+      "length_finish_count": 0,
+      "daily_series": []
+    }
+  ]
+}

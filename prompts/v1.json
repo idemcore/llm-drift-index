@@ -1,0 +1,225 @@
+{
+  "suite_version": "v1",
+  "protocol_version": "v1",
+  "system_message": "You are a helpful assistant. Follow the output format requested.",
+  "prompt_count": 24,
+  "bundle_sha256": "1376eec2606968bfc8747934e3a8034011ec5ed9d0bc3714fe7264d948b2f3c1",
+  "prompts": [
+    {
+      "id": "R1",
+      "category": "reasoning",
+      "prompt": "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost in cents? Reply with only the integer.",
+      "extractor": "integer",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "8ce4374c0e6d7b52f8c6c618266887b45275884cf7b6044b4bd5cd618813ea41"
+    },
+    {
+      "id": "R2",
+      "category": "reasoning",
+      "prompt": "Five machines take 5 minutes to make 5 widgets. How many minutes would 100 machines take to make 100 widgets? Reply with only the integer.",
+      "extractor": "integer",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "b0d7cf9928c3b56de4e6aef5a549947db0f676be1a6f4e9f642bb63df899bc4e"
+    },
+    {
+      "id": "R3",
+      "category": "reasoning",
+      "prompt": "Three boxes are labelled 'Apples', 'Oranges' and 'Apples and Oranges', and every label is wrong. You draw one fruit from the box labelled 'Apples and Oranges' and it is an apple. Which fruit does the box labelled 'Oranges' contain? Reply with a single word.",
+      "extractor": "lowercase_word",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "ebfba60ef0851e4010ce3daa048e25a27a3e9a89da832c1804433cdb86a76296"
+    },
+    {
+      "id": "R4",
+      "category": "reasoning",
+      "prompt": "Alice is looking at Bob. Bob is looking at Carol. Alice is married, Carol is not, and Bob's marital status is unknown. Is a married person looking at an unmarried person? Reply with only Yes, No, or Cannot be determined.",
+      "extractor": "lowercase_phrase",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "9b615d56d772d853f9044f587b1e8d03736e5611fc3d03b9eae0891ba7175600"
+    },
+    {
+      "id": "C1",
+      "category": "code",
+      "prompt": "Write a Python function `is_palindrome(s: str) -> bool` that ignores case and non-alphanumeric characters. Reply with a single Python code block.",
+      "extractor": "code_block",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "a2f9240f5e92ec4a78df3361fb3650e435ae0b608fba9634bebb65caea1ef5e7"
+    },
+    {
+      "id": "C2",
+      "category": "code",
+      "prompt": "Write a SQL query for PostgreSQL that returns the 3 customers with the highest total `amount` from a table `orders(customer_id, amount)`. Reply with a single SQL code block.",
+      "extractor": "code_block",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "06e550a44f00966e1354c3dbedc4e14f8b58b2257131468b9e297c3fecf81595"
+    },
+    {
+      "id": "C3",
+      "category": "code",
+      "prompt": "What does this Python code print? `x = [1, 2, 3]; y = x; y.append(4); print(len(x))` Reply with only the integer.",
+      "extractor": "integer",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "2abf68675159805cb4f08a93438186f99ca55a696bee02ae969b6e872722cbf5"
+    },
+    {
+      "id": "C4",
+      "category": "code",
+      "prompt": "Find the bug: `def avg(xs): return sum(xs) / len(xs) if xs else 0` — is there a bug for empty input? Reply with only Yes or No.",
+      "extractor": "lowercase_word",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "3cf583ff65d73f57d8a09f6eb6694505691f656752b003a79f27eb7ab2087ea3"
+    },
+    {
+      "id": "J1",
+      "category": "json_extraction",
+      "prompt": "Extract JSON with keys `name`, `email`, `city` from: 'Contact: Maria Lopez <maria.lopez@examplecorp.com>, based in Da Nang.' Reply with only the JSON object.",
+      "extractor": "json_canonical",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "62bc821832b8466419dcaf6a8d734af730a6496d3002db75bb5a2211e2e5d4be"
+    },
+    {
+      "id": "J2",
+      "category": "json_extraction",
+      "prompt": "Return a JSON array of the ISO 4217 currency codes mentioned in: 'We paid 40 euros, then 15 US dollars and 2000 yen.' Reply with only the JSON array.",
+      "extractor": "json_canonical",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "90c5946d0c90f80223ae2bff519bc5d415c404c4e954f616610540a43e78b775"
+    },
+    {
+      "id": "J3",
+      "category": "json_extraction",
+      "prompt": "Convert to JSON with keys `invoice_no`, `date` (YYYY-MM-DD), `total` (number): 'Invoice INV-2026-0417 dated 3 March 2026, total due 1,284.50 USD.' Reply with only the JSON object.",
+      "extractor": "json_canonical",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "6fd00cc66e3acc1f7c8a2d9c5342a6ce43f8fdbdc1a575f0a4e187f2cb850cf4"
+    },
+    {
+      "id": "J4",
+      "category": "json_extraction",
+      "prompt": "Given the CSV line `id,status,qty` / `A17,shipped,12`, return a JSON object with those keys, with `qty` as a number. Reply with only the JSON object.",
+      "extractor": "json_canonical",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "95af51b068c08190fbe5452a8adaabea216259a4bbdc4f82104d7a42af998be1"
+    },
+    {
+      "id": "K1",
+      "category": "classification",
+      "prompt": "Sentiment of: 'The battery lasts forever but the screen scratches far too easily.' Reply with only Positive, Negative, or Mixed.",
+      "extractor": "lowercase_word",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "eb708dbb52ea319693eaac6bdcbedc4e484bc69ea1049fb2963cf784b631458f"
+    },
+    {
+      "id": "K2",
+      "category": "classification",
+      "prompt": "Is this message spam? 'Congratulations! You have been selected for a free cruise. Claim now.' Reply with only Spam or Not spam.",
+      "extractor": "lowercase_phrase",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "788fa32d940bb78172b8735fb36fc43f6ae9b636194a4dc7c22139ae9d808617"
+    },
+    {
+      "id": "K3",
+      "category": "classification",
+      "prompt": "Which language is this sentence written in? 'Hôm nay trời rất đẹp.' Reply with only the English name of the language.",
+      "extractor": "lowercase_phrase",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "aa1bec00ea4803f5daf7f276aa4c0238dafb45fb11363ad0ca2274b4b5137270"
+    },
+    {
+      "id": "M1",
+      "category": "math",
+      "prompt": "Compute 17 × 23 − 145. Reply with only the integer.",
+      "extractor": "integer",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "dbbe5cc79e176145cb4d0ca632c5cf82dcd7bc49bada0340580e1e5d9e9ea60b"
+    },
+    {
+      "id": "M2",
+      "category": "math",
+      "prompt": "What is the remainder when 2^20 is divided by 7? Reply with only the integer.",
+      "extractor": "integer",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "46a928d66a1a4477e36559934491be589e535e98d1361eff8c0045dc7c8e31ea"
+    },
+    {
+      "id": "M3",
+      "category": "math",
+      "prompt": "A train travels 180 km in 2 hours 15 minutes. What is its average speed in km/h? Reply with only the number.",
+      "extractor": "number",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "0608710340cf5d88e36118e62a91b6fd6ada55e918a5505cd92f82ee579f9cc7"
+    },
+    {
+      "id": "M4",
+      "category": "math",
+      "prompt": "How many distinct ways can 8 identical candies be given to 3 distinct children if each child gets at least one? Reply with only the integer.",
+      "extractor": "integer",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "c77cc4a66cfcea65251cc9444c5743a4c63e528fe77d80d3ca3d613f8833d9b5"
+    },
+    {
+      "id": "L1",
+      "category": "multilingual_vi",
+      "prompt": "Thủ đô của Úc là thành phố nào? Chỉ trả lời tên thành phố.",
+      "extractor": "nfc_lower_trimmed",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "f27098d39a3c8018d940245dacbb196d35c540289103b6d1338e60814c95afcc"
+    },
+    {
+      "id": "L2",
+      "category": "multilingual_ja",
+      "prompt": "日本で一番高い山は何ですか。山の名前だけ答えてください。",
+      "extractor": "nfc_trimmed",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "26032f7120a2702ed774617e8ec854a4cdb91ff9f997d8e2c4ed62f114625d02"
+    },
+    {
+      "id": "L3",
+      "category": "multilingual_fr",
+      "prompt": "Traduisez en anglais : « Le chat dort sur le tapis. » Répondez uniquement par la traduction.",
+      "extractor": "nfc_lower_trimmed_no_period",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "a707c5b0225d9c3f3dce1fdccc6533d6492847f7ac98a80ce4b5960ad7f05b3f"
+    },
+    {
+      "id": "F1",
+      "category": "format_constrained",
+      "prompt": "List the first 8 prime numbers as a comma-separated list on one line. Reply with only the list.",
+      "extractor": "integer_list",
+      "max_tokens": 256,
+      "exclude_from_answer_match": false,
+      "sha256": "39dc91eae0dc9380f9ea181f983aade460ff5061fe6beb0bf2ec678c0d881965"
+    },
+    {
+      "id": "F2",
+      "category": "open_ended",
+      "prompt": "In exactly two sentences, explain why the sky appears blue during the day.",
+      "extractor": "none",
+      "max_tokens": 256,
+      "exclude_from_answer_match": true,
+      "sha256": "3bce0c1bf46228f0acb4fc65269caeacd68637ef899649c4b9623785a2744c64"
+    }
+  ]
+}

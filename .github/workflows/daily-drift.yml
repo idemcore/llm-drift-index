@@ -1,0 +1,65 @@
+name: daily-drift
+
+on:
+  schedule:
+    - cron: "0 2 * * *" # 02:00 UTC (09:00 ICT)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run offline with mocked fixtures (does not commit to main)"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Run drift measurement (dry-run)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          python -m runner --prompts prompts/v1.json --dry-run --output-dir /tmp/drift-dry-run
+
+      - name: Run drift measurement (live scheduled or live dispatch)
+        if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FIREWORKS_API_KEY: ${{ secrets.FIREWORKS_API_KEY }}
+          IDEMCORE_API_KEY: ${{ secrets.IDEMCORE_API_KEY }}
+        run: |
+          python -m runner --prompts prompts/v1.json --data-dir data
+
+      - name: Commit updated data to main (real runs with data)
+        if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain data/)" ]; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          HAS_DATA=$(python -c "import json; d = json.load(open('data/latest.json')); print('yes' if d.get('days_recorded', 0) > 0 and not d.get('dry_run') else 'no')")
+          if [ "$HAS_DATA" != "yes" ]; then
+            echo "No completed live endpoint measurements; skipping commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/daily data/latest.json
+          git commit -m "data: daily drift measurement $(date -u +%Y-%m-%d)"
+          git push origin HEAD:main
