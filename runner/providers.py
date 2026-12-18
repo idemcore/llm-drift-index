@@ -326,11 +326,13 @@ def _single_live_call(
                 if explicit_loc
                 else [DEFAULT_VERTEX_CLAUDE_LOCATION, FALLBACK_VERTEX_CLAUDE_LOCATION]
             )
+            # Claude Sonnet 5.5 rejects an explicit non-default "temperature"
+            # (HTTP 400), so the sampling parameters are omitted and the
+            # provider default applies.
             payload = {
                 "anthropic_version": "vertex-2023-10-16",
                 "system": system_message,
                 "messages": [{"role": "user", "content": prompt.prompt}],
-                "temperature": DEFAULT_TEMPERATURE,
                 "max_tokens": max_tokens,
             }
             headers = {
@@ -358,7 +360,6 @@ def _single_live_call(
                 "model": direct_model,
                 "system": system_message,
                 "messages": [{"role": "user", "content": prompt.prompt}],
-                "temperature": DEFAULT_TEMPERATURE,
                 "max_tokens": max_tokens,
             }
             status, meta, data = _post_json(

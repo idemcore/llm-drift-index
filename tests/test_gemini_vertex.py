@@ -297,3 +297,35 @@ def test_no_hardcoded_project_ids_in_repo() -> None:
         if path.is_file() and ".git" not in path.parts and path.suffix in {".py", ".yml", ".yaml", ".md", ".json"}:
             for m in pat.finditer(path.read_text(encoding="utf-8", errors="ignore")):
                 assert m.group(1) in allowed, f"{path}: {m.group(0)}"
+
+
+def test_anthropic_payload_omits_sampling_parameters(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Claude Sonnet 5.5 returns HTTP 400 when "temperature" is set explicitly.
+    _clear(monkeypatch)
+    sa, _ = _synthetic_sa("another-test-project")
+    monkeypatch.setenv("GCP_VERTEX_SA_JSON", json.dumps(sa))
+    seen: list[dict] = []
+
+    def fake_urlopen(req, timeout=None):
+        if req.full_url == sa["token_uri"]:
+            return _FakeResp(json.dumps({"access_token": "ya29.fake", "expires_in": 3600}).encode())
+        seen.append(json.loads(req.data))
+        return _FakeResp(json.dumps(CLAUDE_RESPONSE).encode())
+
+    monkeypatch.setattr(providers.urllib.request, "urlopen", fake_urlopen)
+    out = providers._single_live_call(_ep("anthropic"), "sys", _prompt(), 1, "t")
+    assert out.status == "ok"
+    assert "temperature" not in seen[0] and "top_p" not in seen[0] and "top_k" not in seen[0]
+
+    _clear(monkeypatch)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "direct-ant-key")
+    seen.clear()
+
+    def fake_direct(req, timeout=None):
+        seen.append(json.loads(req.data))
+        return _FakeResp(json.dumps(CLAUDE_RESPONSE).encode())
+
+    monkeypatch.setattr(providers.urllib.request, "urlopen", fake_direct)
+    out = providers._single_live_call(_ep("anthropic"), "sys", _prompt(), 1, "t")
+    assert out.status == "ok"
+    assert "temperature" not in seen[0]
