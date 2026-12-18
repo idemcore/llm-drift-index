@@ -1,0 +1,326 @@
+"""CLI entrypoint for the Public LLM API Drift Index runner."""
+
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+from runner.config import (
+    DEFAULT_REPEATS,
+    DEFAULT_SEED,
+    DEFAULT_TEMPERATURE,
+    DEFAULT_TOP_P,
+    DEFAULT_WINDOW_DAYS,
+    MAX_DAILY_CALLS_PER_ENDPOINT,
+    PROTOCOL_VERSION,
+    SCHEMA_VERSION,
+    EndpointConfig,
+    default_panel,
+)
+from runner.manifest import PromptSuite, load_and_verify_suite
+from runner.metrics import compute_day_endpoint_metrics, compute_rolling_30d_metrics
+from runner.providers import DryRunFixtureEngine, call_endpoint, has_credentials
+
+_SECRET_PATTERNS = (
+    re.compile(r"sk-[A-Za-z0-9_-]{20,}"),
+    re.compile(r"sk-ant-[A-Za-z0-9_-]{20,}"),
+    re.compile(r"AIza[0-9A-Za-z_-]{30,}"),
+    re.compile(r"fw_[A-Za-z0-9_-]{20,}"),
+    re.compile(r"idem_[A-Za-z0-9_-]{20,}"),
+)
+
+
+_PUBLIC_CRYPTO_FIELDS = frozenset(
+    {"signature", "signature_b64", "signature_hex", "public_key", "x", "output_sha256",
+     "output_text_hash", "prompt_hash", "params_hash", "weights_hash", "output_token_hash",
+     "chain_digest", "log_chain", "engine_build", "suite_sha256", "sha256"}
+)
+
+
+def _strip_public_crypto(obj: Any) -> Any:
+    """Drop public signature/key/hash values, whose random base64url text can resemble key prefixes."""
+    if isinstance(obj, dict):
+        return {k: _strip_public_crypto(v) for k, v in obj.items() if k not in _PUBLIC_CRYPTO_FIELDS}
+    if isinstance(obj, list):
+        return [_strip_public_crypto(v) for v in obj]
+    return obj
+
+
+def assert_no_secret_leaks(text: str) -> None:
+    try:
+        scanned = json.dumps(_strip_public_crypto(json.loads(text)), ensure_ascii=False)
+    except ValueError:
+        scanned = text
+    for pat in _SECRET_PATTERNS:
+        if pat.search(scanned):
+            raise RuntimeError(f"Secret-like token pattern detected in output: {pat.pattern}")
+
+
+def _endpoint_meta(ep: EndpointConfig) -> dict[str, Any]:
+    return {
+        "id": ep.id,
+        "provider": ep.provider,
+        "display_name": ep.display_name,
+        "model_id": ep.model_id,
+        "panel_group": ep.panel_group,
+        "weights_family": ep.weights_family,
+        "seed_supported": ep.seed_supported,
+        "supports_receipts": ep.supports_receipts,
+    }
+
+
+def run_daily(
+    *,
+    prompts_path: Path,
+    data_dir: Path,
+    run_date: str | None = None,
+    dry_run: bool = False,
+    repeats: int = DEFAULT_REPEATS,
+    panel: list[EndpointConfig] | None = None,
+) -> dict[str, Any]:
+    suite: PromptSuite = load_and_verify_suite(prompts_path)
+    endpoints = panel if panel is not None else default_panel()
+    today = run_date or dt.datetime.now(dt.UTC).strftime("%Y-%m-%d")
+    started_utc = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    dry_engine = DryRunFixtureEngine() if dry_run else None
+    endpoint_results: dict[str, Any] = {}
+    any_completed = False
+
+    for ep in endpoints:
+        if not dry_run and not has_credentials(ep):
+            endpoint_results[ep.id] = {
+                **_endpoint_meta(ep),
+                "status": "skipped_no_key",
+                "missing_env_vars": list(ep.env_vars),
+                "records": [],
+                "metrics": None,
+            }
+            continue
+
+        records: list[dict[str, Any]] = []
+        call_count = 0
+        for prompt in suite.prompts:
+            for rep in range(1, repeats + 1):
+                call_count += 1
+                if call_count > MAX_DAILY_CALLS_PER_ENDPOINT:
+                    raise RuntimeError(
+                        f"Daily call ceiling ({MAX_DAILY_CALLS_PER_ENDPOINT}) exceeded for {ep.id}"
+                    )
+                outcome = call_endpoint(
+                    ep,
+                    suite.system_message,
+                    prompt,
+                    rep,
+                    today,
+                    dry_run_engine=dry_engine,
+                )
+                records.append(
+                    {
+                        "prompt_id": prompt.id,
+                        "category": prompt.category,
+                        "repetition": rep,
+                        "status": outcome.status,
+                        "http_status": outcome.http_status,
+                        "output_text": outcome.output_text,
+                        "output_sha256": outcome.output_sha256,
+                        "returned_model": outcome.returned_model,
+                        "system_fingerprint": outcome.system_fingerprint,
+                        "provider_request_id": outcome.provider_request_id,
+                        "finish_reason": outcome.finish_reason,
+                        "usage": outcome.usage,
+                        "http_metadata": outcome.http_metadata,
+                        "t_sent_utc": outcome.t_sent_utc,
+                        "t_received_utc": outcome.t_received_utc,
+                        "attempt": outcome.attempt,
+                        "error": outcome.error,
+                        "receipt_verification": outcome.receipt_verification,
+                        "receipt": outcome.receipt,
+                        "receipt_disclosure": outcome.receipt_disclosure,
+                        "share_url": outcome.share_url,
+                    }
+                )
+
+        metrics = compute_day_endpoint_metrics(records, suite)
+        any_completed = True
+        endpoint_results[ep.id] = {
+            **_endpoint_meta(ep),
+            "status": "completed",
+            "records": records,
+            "metrics": metrics,
+        }
+
+    finished_utc = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    daily_payload = {
+        "schema_version": SCHEMA_VERSION,
+        "protocol_version": PROTOCOL_VERSION,
+        "suite_version": suite.suite_version,
+        "suite_sha256": suite.bundle_sha256,
+        "date": today,
+        "dry_run": dry_run,
+        "started_at_utc": started_utc,
+        "finished_at_utc": finished_utc,
+        "parameters": {
+            "temperature": DEFAULT_TEMPERATURE,
+            "top_p": DEFAULT_TOP_P,
+            "seed": DEFAULT_SEED,
+            "repeats": repeats,
+        },
+        "has_completed_endpoints": any_completed,
+        "endpoints": endpoint_results,
+    }
+
+    daily_dir = data_dir / "daily"
+    daily_dir.mkdir(parents=True, exist_ok=True)
+    daily_text = json.dumps(daily_payload, indent=2, ensure_ascii=False) + "\n"
+    assert_no_secret_leaks(daily_text)
+
+    if any_completed or dry_run:
+        (daily_dir / f"{today}.json").write_text(daily_text, encoding="utf-8")
+
+    daily_files = sorted(daily_dir.glob("*.json"))
+    loaded_days: list[dict[str, Any]] = []
+    for f in daily_files:
+        doc = json.loads(f.read_text(encoding="utf-8"))
+        if bool(doc.get("dry_run")) == bool(dry_run):
+            loaded_days.append(doc)
+
+    latest = build_latest_summary(
+        suite=suite,
+        endpoints=endpoints,
+        daily_runs=loaded_days,
+        dry_run=dry_run,
+        updated_at_utc=finished_utc if loaded_days else None,
+    )
+    latest_text = json.dumps(latest, indent=2, ensure_ascii=False) + "\n"
+    assert_no_secret_leaks(latest_text)
+    (data_dir / "latest.json").write_text(latest_text, encoding="utf-8")
+
+    return {"daily": daily_payload, "latest": latest, "has_completed_endpoints": any_completed}
+
+
+def build_latest_summary(
+    *,
+    suite: PromptSuite,
+    endpoints: list[EndpointConfig],
+    daily_runs: list[dict[str, Any]],
+    dry_run: bool = False,
+    updated_at_utc: str | None = None,
+) -> dict[str, Any]:
+    """Build the rolling latest.json summary consumed by idemcore.net/drift."""
+    sorted_days = sorted(daily_runs, key=lambda d: d["date"])[-DEFAULT_WINDOW_DAYS:]
+    dates = [d["date"] for d in sorted_days]
+    endpoint_summaries: list[dict[str, Any]] = []
+
+    for ep in endpoints:
+        rolling = compute_rolling_30d_metrics(
+            sorted_days, ep.id, suite, window_days=DEFAULT_WINDOW_DAYS
+        )
+        latest_status = "awaiting_first_run"
+        if sorted_days:
+            last_ep = sorted_days[-1].get("endpoints", {}).get(ep.id)
+            if last_ep:
+                latest_status = last_ep.get("status", "awaiting_first_run")
+        endpoint_summaries.append(
+            {
+                **_endpoint_meta(ep),
+                "status": latest_status,
+                **rolling,
+            }
+        )
+
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "protocol_version": PROTOCOL_VERSION,
+        "suite_version": suite.suite_version,
+        "suite_sha256": suite.bundle_sha256,
+        "prompt_count": len(suite.prompts),
+        "repeats_per_day": DEFAULT_REPEATS,
+        "window_days": DEFAULT_WINDOW_DAYS,
+        "dry_run": dry_run,
+        "status": "active" if sorted_days else "awaiting_first_run",
+        "updated_at_utc": updated_at_utc,
+        "days_recorded": len(sorted_days),
+        "baseline_date": dates[0] if dates else None,
+        "latest_date": dates[-1] if dates else None,
+        "disclosure": (
+            "This index is operated by Idemcore (MATEIAM COMPANY LIMITED), "
+            "which is also one of the measured providers."
+        ),
+        "endpoints": endpoint_summaries,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Run the Public LLM API Drift Index.")
+    parser.add_argument(
+        "--prompts",
+        type=Path,
+        default=Path("prompts/v1.json"),
+        help="Path to frozen prompt suite manifest (default: prompts/v1.json)",
+    )
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data"),
+        help="Directory for daily/ and latest.json output (default: data)",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=None,
+        help="Optional override output directory (recommended for --dry-run)",
+    )
+    parser.add_argument("--date", type=str, default=None, help="Override UTC run date YYYY-MM-DD")
+    parser.add_argument(
+        "--repeats", type=int, default=DEFAULT_REPEATS, help="Same-window repeats per prompt"
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Run offline with deterministic/drifting fixtures; never calls live APIs",
+    )
+    args = parser.parse_args(argv)
+
+    target_dir = args.output_dir
+    if target_dir is None:
+        target_dir = Path("/tmp/llm-drift-index-dry-run") if args.dry_run else args.data_dir
+
+    result = run_daily(
+        prompts_path=args.prompts,
+        data_dir=target_dir,
+        run_date=args.date,
+        dry_run=args.dry_run,
+        repeats=args.repeats,
+    )
+    completed = [
+        ep_id
+        for ep_id, info in result["daily"]["endpoints"].items()
+        if info["status"] == "completed"
+    ]
+    skipped = [
+        ep_id
+        for ep_id, info in result["daily"]["endpoints"].items()
+        if info["status"] == "skipped_no_key"
+    ]
+    print(
+        json.dumps(
+            {
+                "date": result["daily"]["date"],
+                "dry_run": args.dry_run,
+                "output_dir": str(target_dir),
+                "completed": completed,
+                "skipped_no_key": skipped,
+            }
+        )
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
