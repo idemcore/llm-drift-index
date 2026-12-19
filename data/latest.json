@@ -8,7 +8,7 @@
   "window_days": 30,
   "dry_run": false,
   "status": "active",
-  "updated_at_utc": "2026-12-19T00:31:52Z",
+  "updated_at_utc": "2026-12-19T09:25:39Z",
   "days_recorded": 2,
   "baseline_date": "2026-12-18",
   "latest_date": "2026-12-19",
@@ -27,11 +27,11 @@
       "days_recorded": 2,
       "baseline_date": "2026-12-18",
       "same_day_bit_match": {
-        "numerator": 15,
+        "numerator": 16,
         "denominator": 24,
-        "pct": 62.5,
-        "ci95_low": 42.71,
-        "ci95_high": 78.84
+        "pct": 66.67,
+        "ci95_low": 46.71,
+        "ci95_high": 82.03
       },
       "same_day_answer_match": {
         "numerator": 17,
@@ -82,7 +82,7 @@
         },
         {
           "date": "2026-12-19",
-          "same_day_bit_match_pct": 62.5,
+          "same_day_bit_match_pct": 66.67,
           "baseline_bit_match_pct": null,
           "baseline_drift_pct": null,
           "receipt_verification_pct": 0.0,
@@ -179,11 +179,11 @@
       "days_recorded": 2,
       "baseline_date": "2026-12-18",
       "same_day_bit_match": {
-        "numerator": 38,
+        "numerator": 40,
         "denominator": 48,
-        "pct": 79.17,
-        "ci95_low": 65.74,
-        "ci95_high": 88.27
+        "pct": 83.33,
+        "ci95_low": 70.42,
+        "ci95_high": 91.3
       },
       "same_day_answer_match": {
         "numerator": 42,
@@ -222,7 +222,7 @@
         "ci95_high": 100.0
       },
       "identity_change_days": 0,
-      "length_finish_count": 4,
+      "length_finish_count": 2,
       "daily_series": [
         {
           "date": "2026-12-18",
@@ -234,7 +234,7 @@
         },
         {
           "date": "2026-12-19",
-          "same_day_bit_match_pct": 75.0,
+          "same_day_bit_match_pct": 83.33,
           "baseline_bit_match_pct": 91.67,
           "baseline_drift_pct": 8.33,
           "receipt_verification_pct": 0.0,
