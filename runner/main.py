@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import json
 import re
@@ -74,6 +75,32 @@ def _endpoint_meta(ep: EndpointConfig) -> dict[str, Any]:
     }
 
 
+def _record_from_outcome(prompt: Any, rep: int, outcome: Any) -> dict[str, Any]:
+    return {
+        "prompt_id": prompt.id,
+        "category": prompt.category,
+        "repetition": rep,
+        "status": outcome.status,
+        "http_status": outcome.http_status,
+        "output_text": outcome.output_text,
+        "output_sha256": outcome.output_sha256,
+        "returned_model": outcome.returned_model,
+        "system_fingerprint": outcome.system_fingerprint,
+        "provider_request_id": outcome.provider_request_id,
+        "finish_reason": outcome.finish_reason,
+        "usage": outcome.usage,
+        "http_metadata": outcome.http_metadata,
+        "t_sent_utc": outcome.t_sent_utc,
+        "t_received_utc": outcome.t_received_utc,
+        "attempt": outcome.attempt,
+        "error": outcome.error,
+        "receipt_verification": outcome.receipt_verification,
+        "receipt": outcome.receipt,
+        "receipt_disclosure": outcome.receipt_disclosure,
+        "share_url": outcome.share_url,
+    }
+
+
 def run_daily(
     *,
     prompts_path: Path,
@@ -82,6 +109,8 @@ def run_daily(
     dry_run: bool = False,
     repeats: int = DEFAULT_REPEATS,
     panel: list[EndpointConfig] | None = None,
+    max_calls_per_endpoint: int = MAX_DAILY_CALLS_PER_ENDPOINT,
+    workers: int = 1,
 ) -> dict[str, Any]:
     suite: PromptSuite = load_and_verify_suite(prompts_path)
     endpoints = panel if panel is not None else default_panel()
@@ -91,6 +120,7 @@ def run_daily(
     dry_engine = DryRunFixtureEngine() if dry_run else None
     endpoint_results: dict[str, Any] = {}
     any_completed = False
+    n_workers = max(1, min(int(workers), 8))
 
     for ep in endpoints:
         if not dry_run and not has_credentials(ep):
@@ -103,48 +133,29 @@ def run_daily(
             }
             continue
 
-        records: list[dict[str, Any]] = []
-        call_count = 0
-        for prompt in suite.prompts:
-            for rep in range(1, repeats + 1):
-                call_count += 1
-                if call_count > MAX_DAILY_CALLS_PER_ENDPOINT:
-                    raise RuntimeError(
-                        f"Daily call ceiling ({MAX_DAILY_CALLS_PER_ENDPOINT}) exceeded for {ep.id}"
-                    )
-                outcome = call_endpoint(
-                    ep,
-                    suite.system_message,
-                    prompt,
-                    rep,
-                    today,
-                    dry_run_engine=dry_engine,
-                )
-                records.append(
-                    {
-                        "prompt_id": prompt.id,
-                        "category": prompt.category,
-                        "repetition": rep,
-                        "status": outcome.status,
-                        "http_status": outcome.http_status,
-                        "output_text": outcome.output_text,
-                        "output_sha256": outcome.output_sha256,
-                        "returned_model": outcome.returned_model,
-                        "system_fingerprint": outcome.system_fingerprint,
-                        "provider_request_id": outcome.provider_request_id,
-                        "finish_reason": outcome.finish_reason,
-                        "usage": outcome.usage,
-                        "http_metadata": outcome.http_metadata,
-                        "t_sent_utc": outcome.t_sent_utc,
-                        "t_received_utc": outcome.t_received_utc,
-                        "attempt": outcome.attempt,
-                        "error": outcome.error,
-                        "receipt_verification": outcome.receipt_verification,
-                        "receipt": outcome.receipt,
-                        "receipt_disclosure": outcome.receipt_disclosure,
-                        "share_url": outcome.share_url,
-                    }
-                )
+        tasks = [(prompt, rep) for prompt in suite.prompts for rep in range(1, repeats + 1)]
+        if len(tasks) > max_calls_per_endpoint:
+            raise RuntimeError(
+                f"Daily call ceiling ({max_calls_per_endpoint}) exceeded for {ep.id}"
+            )
+
+        def _run_one(item: tuple[Any, int]) -> dict[str, Any]:
+            prompt, rep = item
+            outcome = call_endpoint(
+                ep,
+                suite.system_message,
+                prompt,
+                rep,
+                today,
+                dry_run_engine=dry_engine,
+            )
+            return _record_from_outcome(prompt, rep, outcome)
+
+        if n_workers == 1:
+            records = [_run_one(t) for t in tasks]
+        else:
+            with ThreadPoolExecutor(max_workers=n_workers) as pool:
+                records = list(pool.map(_run_one, tasks))
 
         metrics = compute_day_endpoint_metrics(records, suite)
         any_completed = True
@@ -281,6 +292,24 @@ def main(argv: list[str] | None = None) -> int:
         "--repeats", type=int, default=DEFAULT_REPEATS, help="Same-window repeats per prompt"
     )
     parser.add_argument(
+        "--endpoint",
+        action="append",
+        default=None,
+        help="Optional endpoint id filter (may be repeated)",
+    )
+    parser.add_argument(
+        "--max-calls",
+        type=int,
+        default=MAX_DAILY_CALLS_PER_ENDPOINT,
+        help="Per-endpoint call ceiling (default: MAX_DAILY_CALLS_PER_ENDPOINT)",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="Concurrent workers per endpoint (1-8, default: 1)",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Run offline with deterministic/drifting fixtures; never calls live APIs",
@@ -291,12 +320,22 @@ def main(argv: list[str] | None = None) -> int:
     if target_dir is None:
         target_dir = Path("/tmp/llm-drift-index-dry-run") if args.dry_run else args.data_dir
 
+    panel = default_panel()
+    if args.endpoint:
+        wanted = set(args.endpoint)
+        panel = [ep for ep in panel if ep.id in wanted]
+        if not panel:
+            raise SystemExit(f"No matching endpoints for {sorted(wanted)}")
+
     result = run_daily(
         prompts_path=args.prompts,
         data_dir=target_dir,
         run_date=args.date,
         dry_run=args.dry_run,
         repeats=args.repeats,
+        panel=panel,
+        max_calls_per_endpoint=args.max_calls,
+        workers=args.workers,
     )
     completed = [
         ep_id
