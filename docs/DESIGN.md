@@ -109,6 +109,7 @@ Every request uses the same fixed system message: `"You are a helpful assistant.
 - Transport errors, HTTP 429, 5xx, and timeouts (60 s): at most **2 retries**, with 5 s and 15 s backoff. Every attempt is logged. A retry is **never** triggered by the content of an output.
 - If a call still fails, that repetition is recorded as `missing`. Same-window metrics for that prompt use the successful repetitions only if at least 4 of 5 succeeded; otherwise the prompt is `missing` for that endpoint-day. Missing data is shown as missing, never as a mismatch.
 - **Availability** (successful calls / attempted calls) is published as its own column.
+- **Rolling-summary exclusions.** An endpoint-day can be left out of the rolling 30-day summary in `data/latest.json` through an explicit, listed exclusion. The list lives in `runner/config.py` (`SUMMARY_EXCLUDED_ENDPOINT_DAYS`), and every active entry is published in `data/latest.json` under `summary_exclusions` with `endpoint_id`, `date` and `reason`. An exclusion changes the rolling summary; the raw daily files in `data/daily/` stay published unchanged for audit. The current entries are recorded in the Methodology Changelog below.
 
 ### 1.7 Metric definitions
 
@@ -366,3 +367,12 @@ Operational notes:
 ## Gemini credentials: Vertex AI support
 
 The Gemini endpoint accepts either a Google Cloud Vertex AI service account (`GCP_VERTEX_SA_JSON`, or `GOOGLE_APPLICATION_CREDENTIALS` as a file path) or a Google AI Studio key (`GEMINI_API_KEY`). When Vertex credentials are present they take precedence: the runner exchanges a signed service-account JWT for an OAuth access token and calls `publishers/google/models/{model}:generateContent` on Vertex AI (`us-central1` by default). The project ID is taken from the service-account JSON at runtime and is not recorded in the repository or in published data. Request parameters (`temperature=0`, `top_p=1`, `seed=42`) are identical on both paths.
+
+## Methodology Changelog
+
+Dated record of runner, protocol and summary changes. Raw daily files are never edited; entries below state what changed, when, and which commit made the change.
+
+| Date (ICT) | Commit | Change |
+|---|---|---|
+| 2026-12-19 | `d5b62bf` | Runner fix for `claude-sonnet-5-5` (`anthropic` endpoint): the runner stopped sending the explicit `temperature` parameter, which this model rejects with HTTP 400. The provider default applies for this endpoint from the 2026-12-19 daily run. |
+| 2026-12-19 | `968bafa` | Rolling-summary exclusion for `claude-sonnet-5-5` (`anthropic` endpoint) on `2026-12-18`, reason `runner_config_error_fixed_in_d5b62bf`, confirmed by Don. On `2026-12-18`, all 120 calls to this endpoint returned HTTP 400 because the runner sent an explicit `temperature` parameter that the model does not accept; this was a runner configuration error, fixed in `d5b62bf` before the 2026-12-19 run. That endpoint-day is left out of the 30-day rolling summary in `data/latest.json` through the listed `summary_exclusions` entry, so the rolling metrics for `claude-sonnet-5-5` begin at `2026-12-19`. The raw file `data/daily/2026-12-18.json`, which records the 120 HTTP 400 responses, is preserved intact and unchanged for public audit. Other endpoints are unaffected. |
