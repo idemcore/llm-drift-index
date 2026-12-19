@@ -12,6 +12,13 @@
   "days_recorded": 2,
   "baseline_date": "2026-12-18",
   "latest_date": "2026-12-19",
+  "summary_exclusions": [
+    {
+      "endpoint_id": "anthropic",
+      "date": "2026-12-18",
+      "reason": "runner_config_error_fixed_in_d5b62bf"
+    }
+  ],
   "disclosure": "This index is operated by Idemcore (MATEIAM COMPANY LIMITED), which is also one of the measured providers.",
   "endpoints": [
     {
@@ -24,8 +31,8 @@
       "seed_supported": false,
       "supports_receipts": false,
       "status": "completed",
-      "days_recorded": 2,
-      "baseline_date": "2026-12-18",
+      "days_recorded": 1,
+      "baseline_date": "2026-12-19",
       "same_day_bit_match": {
         "numerator": 16,
         "denominator": 24,
@@ -64,22 +71,14 @@
       },
       "availability": {
         "numerator": 120,
-        "denominator": 240,
-        "pct": 50.0,
-        "ci95_low": 43.72,
-        "ci95_high": 56.28
+        "denominator": 120,
+        "pct": 100.0,
+        "ci95_low": 96.9,
+        "ci95_high": 100.0
       },
       "identity_change_days": 0,
       "length_finish_count": 0,
       "daily_series": [
-        {
-          "date": "2026-12-18",
-          "same_day_bit_match_pct": null,
-          "baseline_bit_match_pct": null,
-          "baseline_drift_pct": null,
-          "receipt_verification_pct": null,
-          "identity_change": false
-        },
         {
           "date": "2026-12-19",
           "same_day_bit_match_pct": 66.67,

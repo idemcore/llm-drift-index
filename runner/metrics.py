@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from typing import Any
 
-from runner.config import MIN_REPEATS_FOR_PROMPT
+from runner.config import MIN_REPEATS_FOR_PROMPT, SUMMARY_EXCLUDED_ENDPOINT_DAYS
 from runner.extractors import UNPARSED, extract_answer
 from runner.manifest import PromptSuite
 
@@ -145,11 +145,13 @@ def compute_rolling_30d_metrics(
     prompt_map = {p.id: p for p in suite.prompts}
     recent = sorted(daily_runs, key=lambda d: d["date"])[-window_days:]
 
+    excluded = SUMMARY_EXCLUDED_ENDPOINT_DAYS.get(endpoint_id, {})
     active_days = [
         d
         for d in recent
         if endpoint_id in d.get("endpoints", {})
         and d["endpoints"][endpoint_id].get("status") == "completed"
+        and d["date"] not in excluded
     ]
 
     if not active_days:

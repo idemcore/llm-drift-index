@@ -17,6 +17,7 @@ from runner.config import (
     DEFAULT_TEMPERATURE,
     DEFAULT_TOP_P,
     DEFAULT_WINDOW_DAYS,
+    SUMMARY_EXCLUDED_ENDPOINT_DAYS,
     MAX_DAILY_CALLS_PER_ENDPOINT,
     PROTOCOL_VERSION,
     SCHEMA_VERSION,
@@ -259,6 +260,12 @@ def build_latest_summary(
         "days_recorded": len(sorted_days),
         "baseline_date": dates[0] if dates else None,
         "latest_date": dates[-1] if dates else None,
+        "summary_exclusions": [
+            {"endpoint_id": ep_id, "date": date, "reason": reason}
+            for ep_id, days_map in sorted(SUMMARY_EXCLUDED_ENDPOINT_DAYS.items())
+            for date, reason in sorted(days_map.items())
+            if date in dates
+        ],
         "disclosure": (
             "This index is operated by Idemcore (MATEIAM COMPANY LIMITED), "
             "which is also one of the measured providers."
