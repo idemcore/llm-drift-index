@@ -285,7 +285,6 @@ Components:
 Operational notes:
 
 - If the daily job fails, it opens an issue in the repo and the dashboard shows the day as missing. It never back-fills a missed day with later calls, because that would change the time window.
-- Deploying the dashboard on `idemcore.net` touches the private `idemcore-site` repo, so the usual coordination rules apply (pull latest, read handoffs, ICS-N deploy gate).
 
 ---
 
