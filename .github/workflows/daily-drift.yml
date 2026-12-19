@@ -2,7 +2,11 @@ name: daily-drift
 
 on:
   schedule:
+    # 03:00 UTC primary run.
     - cron: "0 3 * * *"
+    # 15:00 UTC same-day catch-up: does nothing (and commits nothing) if today's
+    # UTC daily file is already recorded.
+    - cron: "0 15 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -10,9 +14,15 @@ on:
         required: false
         default: true
         type: boolean
+      overwrite:
+        description: "Replace today's UTC daily file if it already exists (default: keep the recorded file)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: daily-drift-main
@@ -35,13 +45,29 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Check whether today's UTC daily file is already recorded
+        id: existing
+        if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}
+        env:
+          OVERWRITE: ${{ github.event_name == 'workflow_dispatch' && inputs.overwrite }}
+        run: |
+          set -euo pipefail
+          DAY="$(date -u +%Y-%m-%d)"
+          if [ -f "data/daily/${DAY}.json" ] && [ "${OVERWRITE}" != "true" ]; then
+            echo "data/daily/${DAY}.json already recorded; skipping live run."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "overwrite=${OVERWRITE}" >> "$GITHUB_OUTPUT"
+
       - name: Run drift measurement (dry-run)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           python -m runner --prompts prompts/v1.json --dry-run --output-dir /tmp/dry-run-data
 
       - name: Run drift measurement (live)
-        if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}
+        if: ${{ (github.event_name == 'schedule' || !inputs.dry_run) && steps.existing.outputs.skip != 'true' }}
         env:
           IDEMCORE_API_KEY: ${{ secrets.IDEMCORE_API_KEY }}
           # Vertex AI service-account JSON (powers Vertex gpt-oss-120b-maas, Claude Sonnet 5.5, Gemini 2.5 Flash & Pro);
@@ -51,13 +77,29 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OVERWRITE: ${{ steps.existing.outputs.overwrite }}
         run: |
-          python -m runner --prompts prompts/v1.json --data-dir data
+          if [ "${OVERWRITE}" = "true" ]; then
+            python -m runner --prompts prompts/v1.json --data-dir data --overwrite
+          else
+            python -m runner --prompts prompts/v1.json --data-dir data
+          fi
 
       - name: Commit updated data to main (real runs with data)
-        if: ${{ github.event_name == 'schedule' || !inputs.dry_run }}
+        if: ${{ (github.event_name == 'schedule' || !inputs.dry_run) && steps.existing.outputs.skip != 'true' }}
+        env:
+          OVERWRITE: ${{ steps.existing.outputs.overwrite }}
         run: |
           set -euo pipefail
+          git fetch origin main
+          DAY="$(date -u +%Y-%m-%d)"
+          if [ "${OVERWRITE}" != "true" ] && git cat-file -e "origin/main:data/daily/${DAY}.json" 2>/dev/null; then
+            if ! git diff --quiet -- "data/daily/${DAY}.json"; then
+              echo "data/daily/${DAY}.json was recorded on main while this run was in progress; keeping the recorded file."
+              git checkout "origin/main" -- "data/daily/${DAY}.json"
+              git checkout "origin/main" -- data/latest.json
+            fi
+          fi
           if [ -z "$(git status --porcelain data/)" ]; then
             echo "No data changes to commit."
             exit 0
@@ -72,3 +114,19 @@ jobs:
           git add data/daily data/latest.json
           git commit -m "data: daily drift measurement $(date -u +%Y-%m-%d)"
           git push origin HEAD:main
+
+      - name: Open or update a failure issue
+        if: ${{ failure() && (github.event_name == 'schedule' || !inputs.dry_run) }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DAY="$(date -u +%Y-%m-%d)"
+          TITLE="daily-drift failure on ${DAY} (UTC)"
+          BODY="The daily-drift workflow failed for UTC day ${DAY}. Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          NUM="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -n1)"
+          if [ -n "${NUM}" ]; then
+            gh issue comment "${NUM}" --repo "$GITHUB_REPOSITORY" --body "${BODY}"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "${TITLE}" --body "${BODY}"
+          fi

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
+import hashlib
 import json
 import re
 import sys
@@ -26,6 +27,7 @@ from runner.config import (
 )
 from runner.manifest import PromptSuite, load_and_verify_suite
 from runner.metrics import compute_day_endpoint_metrics, compute_rolling_30d_metrics
+from runner.receipt import canonical_json, is_real_idemcore_receipt
 from runner.providers import DryRunFixtureEngine, call_endpoint, has_credentials
 
 _SECRET_PATTERNS = (
@@ -76,6 +78,43 @@ def _endpoint_meta(ep: EndpointConfig) -> dict[str, Any]:
     }
 
 
+#: Marker stored in place of a signed receipt payload in public daily files.
+PUBLIC_RECEIPT_STORAGE = "blackbox_summary"
+
+#: Receipt fields that are safe to publish as a black-box summary (identifiers, model,
+#: timestamp and the output binding hash). The full signed payload is never written.
+_PUBLIC_RECEIPT_FIELDS = (
+    "receipt_version",
+    "receipt_id",
+    "issued_at",
+    "model_id",
+    "privacy",
+    "output_text_hash",
+    "key_id",
+)
+
+
+def public_receipt_view(receipt: Any) -> Any:
+    """Return the public black-box view of a receipt.
+
+    Real signed receipts are replaced by a summary: the allow-listed fields above plus
+    receipt_sha256, the SHA-256 of the canonical JSON of the complete signed receipt
+    as received. Synthetic dry-run receipts and already summarised receipts are unchanged.
+    """
+    if not isinstance(receipt, dict):
+        return receipt
+    if receipt.get("storage") == PUBLIC_RECEIPT_STORAGE:
+        return receipt
+    if not is_real_idemcore_receipt(receipt):
+        return receipt
+    view: dict[str, Any] = {"storage": PUBLIC_RECEIPT_STORAGE}
+    for key in _PUBLIC_RECEIPT_FIELDS:
+        if key in receipt:
+            view[key] = receipt[key]
+    view["receipt_sha256"] = hashlib.sha256(canonical_json(receipt)).hexdigest()
+    return view
+
+
 def _record_from_outcome(prompt: Any, rep: int, outcome: Any) -> dict[str, Any]:
     return {
         "prompt_id": prompt.id,
@@ -96,7 +135,7 @@ def _record_from_outcome(prompt: Any, rep: int, outcome: Any) -> dict[str, Any]:
         "attempt": outcome.attempt,
         "error": outcome.error,
         "receipt_verification": outcome.receipt_verification,
-        "receipt": outcome.receipt,
+        "receipt": public_receipt_view(outcome.receipt),
         "receipt_disclosure": outcome.receipt_disclosure,
         "share_url": outcome.share_url,
     }
@@ -112,10 +151,26 @@ def run_daily(
     panel: list[EndpointConfig] | None = None,
     max_calls_per_endpoint: int = MAX_DAILY_CALLS_PER_ENDPOINT,
     workers: int = 1,
+    overwrite: bool = False,
 ) -> dict[str, Any]:
     suite: PromptSuite = load_and_verify_suite(prompts_path)
     endpoints = panel if panel is not None else default_panel()
     today = run_date or dt.datetime.now(dt.UTC).strftime("%Y-%m-%d")
+    daily_path = data_dir / "daily" / f"{today}.json"
+    if not dry_run and not overwrite and daily_path.exists():
+        # A live daily file is written once per UTC day; later runs on the same day
+        # leave it untouched unless --overwrite is given explicitly.
+        existing = json.loads(daily_path.read_text(encoding="utf-8"))
+        latest_path = data_dir / "latest.json"
+        latest_doc = (
+            json.loads(latest_path.read_text(encoding="utf-8")) if latest_path.exists() else None
+        )
+        return {
+            "daily": existing,
+            "latest": latest_doc,
+            "has_completed_endpoints": bool(existing.get("has_completed_endpoints")),
+            "skipped_existing": True,
+        }
     started_utc = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     dry_engine = DryRunFixtureEngine() if dry_run else None
@@ -317,6 +372,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Concurrent workers per endpoint (1-8, default: 1)",
     )
     parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Replace an existing live daily file for the same UTC date (default: keep it)",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Run offline with deterministic/drifting fixtures; never calls live APIs",
@@ -343,7 +403,20 @@ def main(argv: list[str] | None = None) -> int:
         panel=panel,
         max_calls_per_endpoint=args.max_calls,
         workers=args.workers,
+        overwrite=args.overwrite,
     )
+    if result.get("skipped_existing"):
+        print(
+            json.dumps(
+                {
+                    "date": result["daily"]["date"],
+                    "dry_run": args.dry_run,
+                    "output_dir": str(target_dir),
+                    "skipped_existing": True,
+                }
+            )
+        )
+        return 0
     completed = [
         ep_id
         for ep_id, info in result["daily"]["endpoints"].items()

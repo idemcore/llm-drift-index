@@ -8,7 +8,7 @@ Public, open-source daily benchmark measuring same-day repeatability and 30-day 
 
 ## Disclosure
 
-This index is maintained by [Idemcore](https://idemcore.net) (MATEIAM COMPANY LIMITED), which operates a deterministic integer-core AI inference service included as one of the measured endpoints. To provide a fair same-weights comparison, Idemcore `gpt-oss-120b` is paired alongside an independent floating-point serving stack running the identical open weights (`openai/gpt-oss-120b-maas` on Google Cloud Vertex AI). All third-party cloud providers and model names are identified strictly as measured endpoints with no implied partnership or endorsement. Every prompt, runner script, raw response hash, and daily JSON output is published openly in this repository so any third party can audit or reproduce the measurements independently.
+This index is maintained by [Idemcore](https://idemcore.net) (MATEIAM COMPANY LIMITED), which operates a deterministic inference endpoint included as one of the measured endpoints. To provide a fair same-weights comparison, Idemcore `gpt-oss-120b` is paired alongside an independent serving stack running the identical open weights (`openai/gpt-oss-120b-maas` on Google Cloud Vertex AI). All third-party cloud providers and model names are identified strictly as measured endpoints with no implied partnership or endorsement. Every prompt, runner script, raw response hash, and daily JSON output is published openly in this repository so any third party can audit or reproduce the measurements independently.
 
 ## Measured Panel (5 Endpoints)
 
@@ -22,7 +22,7 @@ This index is maintained by [Idemcore](https://idemcore.net) (MATEIAM COMPANY LI
 
 ### Same-Weights Control (`gpt-oss-120b`)
 
-- **Idemcore (`gpt-oss-120b`)** runs deterministic integer-core inference with signed Ed25519 receipts verified offline.
+- **Idemcore (`gpt-oss-120b`)** is a deterministic inference endpoint with signed Ed25519 receipts verified offline.
 - **Google Vertex AI (`openai/gpt-oss-120b-maas`)** serves the same open weights over Vertex AI's OpenAI-compatible global endpoint (`locations/global/endpoints/openapi/chat/completions`).
 
 Because `openai/gpt-oss-120b-maas` and `gemini-2.5-pro` emit reasoning tokens before their final answer, the runner applies an endpoint-level minimum `max_tokens` floor (`1024` and `2048`, respectively) and explicitly records `[reasoning_only]` output rather than silently collapsing a truncated reasoning response into an empty string.
@@ -53,3 +53,8 @@ pip install -e ".[dev]"
 pytest -v
 python -m runner --prompts prompts/v1.json --dry-run --output-dir /tmp/drift-dry-run
 ```
+
+## Daily Data Files
+
+- One live file per UTC day, `data/daily/YYYY-MM-DD.json`. Once a day's file is recorded, later runs on the same UTC day leave it unchanged unless `--overwrite` (or the workflow's `overwrite` input) is set explicitly. The daily workflow also runs a same-day catch-up schedule that does nothing if the day is already recorded.
+- For Idemcore calls, each record keeps the offline verification result in `receipt_verification` (present, verified, signature_valid, output_bound, receipt_id, key_id). The `receipt` field holds a black-box summary (`storage: "blackbox_summary"`) with `receipt_version`, `receipt_id`, `issued_at`, `model_id`, `privacy`, `output_text_hash`, `key_id`, and `receipt_sha256`, the SHA-256 of the canonical JSON of the complete signed receipt as received. The signature covers the complete receipt, so the summary itself is not re-verifiable offline; `receipt_sha256` lets anyone holding the complete receipt confirm it is the one recorded.
