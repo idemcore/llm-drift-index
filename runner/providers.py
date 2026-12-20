@@ -24,7 +24,11 @@ from runner.config import (
     DEFAULT_TEMPERATURE,
     DEFAULT_TIMEOUT_SECONDS,
     DEFAULT_TOP_P,
+    RETRY_AFTER_MAX_ATTEMPTS,
+    RETRY_AFTER_MAX_DELAY_SECONDS,
+    RETRY_AFTER_TOTAL_WAIT_SECONDS,
     RETRY_BACKOFF_SECONDS,
+    WARMING_UP_DEFAULT_WAIT_SECONDS,
     EndpointConfig,
 )
 from runner.manifest import PromptSpec
@@ -67,6 +71,7 @@ def _safe_headers(headers: Any) -> dict[str, str]:
         "x-idemcore-receipt-id",
         "date",
         "content-type",
+        "retry-after",
     }
     out: dict[str, str] = {}
     if not headers:
@@ -240,17 +245,126 @@ def _post_json(
         return resp.status, _safe_headers(resp.headers), json.loads(raw)
 
 
+def _header_value(headers: Any, name: str) -> str | None:
+    if not headers:
+        return None
+    getter = getattr(headers, "get", None)
+    if callable(getter):
+        value = getter(name)
+        if value is None:
+            value = getter(name.lower())
+        if value is not None:
+            return str(value)
+    target = name.lower()
+    try:
+        items = headers.items()
+    except AttributeError:
+        return None
+    for key, value in items:
+        if str(key).lower() == target:
+            return str(value)
+    return None
+
+
+def parse_retry_after_seconds(headers: Any, *, now: dt.datetime | None = None) -> float | None:
+    """Parse a Retry-After header as delay-seconds or an HTTP-date.
+
+    Returns None when the header is absent or unparseable. Negative delays are treated
+    as absent so a bad header cannot skip the bounded wait budget.
+    """
+    raw = _header_value(headers, "Retry-After")
+    if raw is None:
+        return None
+    text = raw.strip()
+    if not text:
+        return None
+    try:
+        seconds = float(text)
+    except ValueError:
+        seconds = None
+    if seconds is not None:
+        if seconds < 0:
+            return None
+        return seconds
+    try:
+        from email.utils import parsedate_to_datetime
+
+        when = parsedate_to_datetime(text)
+    except (TypeError, ValueError, OverflowError, IndexError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=dt.UTC)
+    current = now or dt.datetime.now(dt.UTC)
+    return max(0.0, (when - current).total_seconds())
+
+
+def _read_http_error_body(exc: urllib.error.HTTPError) -> str:
+    fp = getattr(exc, "fp", None)
+    if fp is None:
+        return ""
+    try:
+        raw = fp.read()
+    except (OSError, ValueError):
+        return ""
+    if isinstance(raw, bytes):
+        return raw.decode("utf-8", errors="replace")
+    return str(raw or "")
+
+
+def error_code_from_body(body: str) -> str | None:
+    """Return a public error code from a JSON error body, if present."""
+    if not body:
+        return None
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    err = data.get("error")
+    if isinstance(err, dict) and err.get("code") is not None:
+        return str(err.get("code"))
+    if data.get("code") is not None:
+        return str(data.get("code"))
+    return None
+
+
+def is_cold_start_503(status: int | None, retry_after: float | None, body: str) -> bool:
+    """True for HTTP 503 responses that advertise Retry-After or code warming_up."""
+    if status != 503:
+        return False
+    if retry_after is not None:
+        return True
+    return error_code_from_body(body) == "warming_up"
+
+
+def cold_start_wait_seconds(retry_after: float | None, waited_so_far: float) -> float | None:
+    """Return the next cold-start wait, or None when the bounded budget is exhausted."""
+    remaining = RETRY_AFTER_TOTAL_WAIT_SECONDS - waited_so_far
+    if remaining <= 0:
+        return None
+    if retry_after is not None and retry_after > 0:
+        requested = retry_after
+    else:
+        requested = float(WARMING_UP_DEFAULT_WAIT_SECONDS)
+    return min(requested, float(RETRY_AFTER_MAX_DELAY_SECONDS), remaining)
+
+
 def _execute_with_retries(
     ep: EndpointConfig,
     system_message: str,
     prompt: PromptSpec,
 ) -> CallOutcome:
-    attempts = 1 + len(RETRY_BACKOFF_SECONDS)
+    default_attempts = 1 + len(RETRY_BACKOFF_SECONDS)
     last_err: str | None = None
     last_status: int | None = None
+    last_meta: dict[str, str] = {}
     t_sent = _utc_now_iso()
+    attempt = 0
+    waited = 0.0
 
-    for attempt in range(1, attempts + 1):
+    while True:
+        attempt += 1
         t_sent = _utc_now_iso()
         try:
             outcome = _single_live_call(ep, system_message, prompt, attempt, t_sent)
@@ -258,13 +372,25 @@ def _execute_with_retries(
         except urllib.error.HTTPError as exc:
             last_status = exc.code
             last_err = f"http_{exc.code}"
+            last_meta = _safe_headers(exc.headers)
+            body = _read_http_error_body(exc)
+            retry_after = parse_retry_after_seconds(exc.headers)
             retryable = exc.code == 429 or 500 <= exc.code < 600
-            if not retryable or attempt >= attempts:
+            if is_cold_start_503(exc.code, retry_after, body):
+                if attempt >= RETRY_AFTER_MAX_ATTEMPTS:
+                    break
+                wait = cold_start_wait_seconds(retry_after, waited)
+                if wait is None:
+                    break
+                time.sleep(wait)
+                waited += wait
+                continue
+            if not retryable or attempt >= default_attempts:
                 break
             time.sleep(RETRY_BACKOFF_SECONDS[attempt - 1])
         except (OSError, ValueError) as exc:  # timeouts, connection errors, bad JSON
             last_err = f"{type(exc).__name__}"
-            if attempt >= attempts:
+            if attempt >= default_attempts:
                 break
             time.sleep(RETRY_BACKOFF_SECONDS[attempt - 1])
 
@@ -278,10 +404,10 @@ def _execute_with_retries(
         provider_request_id=None,
         finish_reason=None,
         usage={},
-        http_metadata={},
+        http_metadata=last_meta,
         t_sent_utc=t_sent,
         t_received_utc=_utc_now_iso(),
-        attempt=attempts,
+        attempt=attempt,
         error=last_err or "request_failed",
     )
 

@@ -38,9 +38,20 @@ def test_summary_counts_anthropic_from_first_valid_day() -> None:
     by_id = {e["id"]: e for e in summary["endpoints"]}
     anthropic = by_id["anthropic"]
 
-    day2 = next(d for d in days if d["date"] == "2026-12-19")
-    expected = day2["endpoints"]["anthropic"]["metrics"]["availability"]
-    assert anthropic["availability"] == expected
+    counted = [
+        d
+        for d in days
+        if d["date"] != "2026-12-18"
+        and d["endpoints"].get("anthropic", {}).get("status") == "completed"
+    ]
+    expected_den = sum(
+        d["endpoints"]["anthropic"]["metrics"]["availability"]["denominator"] for d in counted
+    )
+    expected_num = sum(
+        d["endpoints"]["anthropic"]["metrics"]["availability"]["numerator"] for d in counted
+    )
+    assert anthropic["availability"]["numerator"] == expected_num
+    assert anthropic["availability"]["denominator"] == expected_den
     assert anthropic["baseline_date"] == "2026-12-19"
     assert all(pt["date"] != "2026-12-18" for pt in anthropic["daily_series"])
 
