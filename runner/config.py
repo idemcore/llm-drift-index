@@ -14,6 +14,13 @@ DEFAULT_REPEATS = 5
 DEFAULT_WINDOW_DAYS = 30
 DEFAULT_TIMEOUT_SECONDS = 60
 RETRY_BACKOFF_SECONDS = (5, 15)
+# HTTP 503 cold-start responses that include Retry-After (or code "warming_up")
+# are retried while honoring the header, up to this bounded wait budget.
+# Other 429/5xx/timeouts keep the short 2-retry policy above.
+RETRY_AFTER_TOTAL_WAIT_SECONDS = 120
+RETRY_AFTER_MAX_DELAY_SECONDS = 60
+RETRY_AFTER_MAX_ATTEMPTS = 16
+WARMING_UP_DEFAULT_WAIT_SECONDS = 15
 MIN_REPEATS_FOR_PROMPT = 4
 MAX_DAILY_CALLS_PER_ENDPOINT = 240  # 2x ceiling over 24 prompts * 5 repeats
 
