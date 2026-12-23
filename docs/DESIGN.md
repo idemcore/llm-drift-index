@@ -98,7 +98,7 @@ Every request uses the same fixed system message: `"You are a helpful assistant.
 
 ### 1.5 Schedule and the two measurement windows
 
-- **Daily run:** starts at **02:00 UTC (09:00 ICT)** every day. The start time is fixed and published; actual per-call timestamps are recorded to the millisecond.
+- **Daily run:** the primary schedule starts at **03:00 UTC (10:00 ICT)** every day. A same-day catch-up is scheduled at **15:00 UTC (22:00 ICT)** and records a measurement only if that UTC day's file is not already present. Both start times are fixed and published. GitHub Actions cron can start later than the scheduled minute during busy periods. Actual per-call UTC timestamps are recorded to the millisecond and are the authoritative record of when each request was sent and received.
 - **Same-window repeatability (RQ1):** for each endpoint and each prompt, send the request **N = 5 times back-to-back**, and require that all 5 complete within 60 seconds. Calls for one (endpoint, prompt) pair are sequential, not parallel, so the runner itself does not create concurrency. Endpoints are processed one after another.
 - **Day-over-day drift (RQ2):** the **first** of the 5 same-window calls (repetition index 1) is the day's reference output. It is compared with the Day-0 reference output for the same endpoint and prompt. Using repetition 1 is pre-registered, so nobody can pick the "best" of 5 afterwards.
 - **Study length:** 30 days per study period (Day 0 to Day 30). After Day 30 the study continues as rolling periods, each with its own baseline, unless a new suite or panel is frozen.
@@ -258,7 +258,7 @@ Expected real cost is lower, because format-constrained answers are usually well
 ## 3. Lightweight architecture (Cloudflare-native, zero server ops)
 
 ```
- GitHub Actions (daily cron 02:00 UTC)
+ GitHub Actions (daily cron 03:00 UTC primary; 15:00 UTC same-day catch-up)
    └─ runner/ (Python, Apache-2.0)
         ├─ calls each endpoint: 24 prompts × 5 repeats, sequential per pair
         ├─ stores raw request/response, timestamps, model identity fields
@@ -277,7 +277,7 @@ Expected real cost is lower, because format-constrained answers are usually well
 
 Components:
 
-1. **Scheduler: GitHub Actions daily cron** in the public repo. Public repositories get free standard GitHub-hosted runner minutes, and the workflow log is public, which helps auditing. A Cloudflare Worker Cron Trigger is the fallback if Actions scheduling delays (which can be tens of minutes at busy times) become a problem; the actual timestamps are recorded either way.
+1. **Scheduler: GitHub Actions daily cron** in the public repo, at **03:00 UTC** (primary) and **15:00 UTC** (same-day catch-up). Public repositories get free standard GitHub-hosted runner minutes, and the workflow log is public, which helps auditing. A Cloudflare Worker Cron Trigger is the fallback if Actions scheduling delays (which can be tens of minutes at busy times) become a problem; the actual timestamps are recorded either way.
 2. **Runner:** small Python package with one adapter per provider, standard library + minimal HTTP client, pinned lockfile. Secrets (provider API keys, Idemcore key) live only in GitHub Actions secrets. The runner scans its own output for key-like strings before committing and fails if any are found.
 3. **Data store:** the git repository itself. Immutable daily folders, hash-chained manifests, protected `main`, tagged releases per period (`period-01-day-00`, `period-01-day-30`).
 4. **Dashboard:** static site on Cloudflare Pages, rebuilt by a Pages build hook or `repository_dispatch` after each daily commit. No database, no server. Charts rendered client-side from static JSON.
@@ -314,7 +314,7 @@ Operational notes:
 >
 > We built an open measurement study that checks whether hosted LLM APIs return the same output for the same request. Disclosure: it is run by Idemcore, which is also one of the measured endpoints.
 >
-> Method: 24 fixed prompts (reasoning, code, JSON extraction, classification, math, Vietnamese/Japanese/French, format-constrained), temperature 0, top_p 1, fixed seed where supported, max_tokens 256. Each day at 02:00 UTC, every prompt is sent 5 times back-to-back to each endpoint, and the first repeat is compared with the Day-0 baseline, for 30 days.
+> Method: 24 fixed prompts (reasoning, code, JSON extraction, classification, math, Vietnamese/Japanese/French, format-constrained), temperature 0, top_p 1, fixed seed where supported, max_tokens 256. Each day at 03:00 UTC, every prompt is sent 5 times back-to-back to each endpoint, and the first repeat is compared with the Day-0 baseline, for 30 days.
 >
 > We report three numbers per endpoint: exact byte-match %, answer-match % (deterministic per-prompt extractors, no LLM judge), and the share of runs whose output a third party can verify cryptographically offline.
 >
@@ -370,7 +370,7 @@ The Gemini endpoint accepts either a Google Cloud Vertex AI service account (`GC
 
 ## Methodology Changelog
 
-Dated record of runner, protocol and summary changes. Raw daily files are never edited; entries below state what changed, when, and which commit made the change.
+Dated record of runner, protocol, summary, and published-schedule documentation changes. Raw daily files are never edited; entries below state what changed, when, and which commit made the change.
 
 | Date (ICT) | Commit | Change |
 |---|---|---|
