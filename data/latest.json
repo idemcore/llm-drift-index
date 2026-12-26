@@ -8,10 +8,10 @@
   "window_days": 30,
   "dry_run": false,
   "status": "active",
-  "updated_at_utc": "2026-12-25T10:29:10Z",
-  "days_recorded": 8,
+  "updated_at_utc": "2026-12-26T09:54:16Z",
+  "days_recorded": 9,
   "baseline_date": "2026-12-18",
-  "latest_date": "2026-12-25",
+  "latest_date": "2026-12-26",
   "summary_exclusions": [
     {
       "endpoint_id": "anthropic",
@@ -31,49 +31,49 @@
       "seed_supported": false,
       "supports_receipts": false,
       "status": "completed",
-      "days_recorded": 7,
+      "days_recorded": 8,
       "baseline_date": "2026-12-19",
       "same_day_bit_match": {
-        "numerator": 110,
-        "denominator": 168,
-        "pct": 65.48,
-        "ci95_low": 58.01,
-        "ci95_high": 72.25
+        "numerator": 126,
+        "denominator": 192,
+        "pct": 65.62,
+        "ci95_low": 58.66,
+        "ci95_high": 71.98
       },
       "same_day_answer_match": {
-        "numerator": 119,
-        "denominator": 161,
-        "pct": 73.91,
-        "ci95_low": 66.63,
-        "ci95_high": 80.08
+        "numerator": 137,
+        "denominator": 184,
+        "pct": 74.46,
+        "ci95_low": 67.7,
+        "ci95_high": 80.21
       },
       "baseline_30d_bit_match": {
-        "numerator": 118,
-        "denominator": 144,
-        "pct": 81.94,
-        "ci95_low": 74.86,
-        "ci95_high": 87.37
+        "numerator": 137,
+        "denominator": 168,
+        "pct": 81.55,
+        "ci95_low": 75.0,
+        "ci95_high": 86.68
       },
-      "baseline_30d_drift_pct": 18.06,
+      "baseline_30d_drift_pct": 18.45,
       "baseline_30d_answer_match": {
-        "numerator": 120,
-        "denominator": 138,
-        "pct": 86.96,
-        "ci95_low": 80.32,
-        "ci95_high": 91.59
+        "numerator": 139,
+        "denominator": 161,
+        "pct": 86.34,
+        "ci95_low": 80.18,
+        "ci95_high": 90.8
       },
       "receipt_verification": {
         "numerator": 0,
-        "denominator": 840,
+        "denominator": 960,
         "pct": 0.0,
         "ci95_low": 0.0,
-        "ci95_high": 0.46
+        "ci95_high": 0.4
       },
       "availability": {
-        "numerator": 840,
-        "denominator": 840,
+        "numerator": 960,
+        "denominator": 960,
         "pct": 100.0,
-        "ci95_low": 99.54,
+        "ci95_low": 99.6,
         "ci95_high": 100.0
       },
       "identity_change_days": 0,
@@ -134,6 +134,14 @@
           "baseline_drift_pct": 16.67,
           "receipt_verification_pct": 0.0,
           "identity_change": false
+        },
+        {
+          "date": "2026-12-26",
+          "same_day_bit_match_pct": 66.67,
+          "baseline_bit_match_pct": 79.17,
+          "baseline_drift_pct": 20.83,
+          "receipt_verification_pct": 0.0,
+          "identity_change": false
         }
       ]
     },
@@ -147,53 +155,53 @@
       "seed_supported": true,
       "supports_receipts": false,
       "status": "completed",
-      "days_recorded": 8,
+      "days_recorded": 9,
       "baseline_date": "2026-12-18",
       "same_day_bit_match": {
-        "numerator": 189,
-        "denominator": 192,
-        "pct": 98.44,
-        "ci95_low": 95.51,
-        "ci95_high": 99.47
+        "numerator": 213,
+        "denominator": 216,
+        "pct": 98.61,
+        "ci95_low": 96.0,
+        "ci95_high": 99.53
       },
       "same_day_answer_match": {
-        "numerator": 181,
-        "denominator": 184,
-        "pct": 98.37,
-        "ci95_low": 95.32,
-        "ci95_high": 99.44
+        "numerator": 204,
+        "denominator": 207,
+        "pct": 98.55,
+        "ci95_low": 95.83,
+        "ci95_high": 99.51
       },
       "baseline_30d_bit_match": {
-        "numerator": 168,
-        "denominator": 168,
+        "numerator": 192,
+        "denominator": 192,
         "pct": 100.0,
-        "ci95_low": 97.76,
+        "ci95_low": 98.04,
         "ci95_high": 100.0
       },
       "baseline_30d_drift_pct": 0.0,
       "baseline_30d_answer_match": {
-        "numerator": 161,
-        "denominator": 161,
+        "numerator": 184,
+        "denominator": 184,
         "pct": 100.0,
-        "ci95_low": 97.67,
+        "ci95_low": 97.95,
         "ci95_high": 100.0
       },
       "receipt_verification": {
         "numerator": 0,
-        "denominator": 960,
+        "denominator": 1080,
         "pct": 0.0,
         "ci95_low": 0.0,
-        "ci95_high": 0.4
+        "ci95_high": 0.35
       },
       "availability": {
-        "numerator": 960,
-        "denominator": 960,
+        "numerator": 1080,
+        "denominator": 1080,
         "pct": 100.0,
-        "ci95_low": 99.6,
+        "ci95_low": 99.65,
         "ci95_high": 100.0
       },
       "identity_change_days": 0,
-      "length_finish_count": 120,
+      "length_finish_count": 135,
       "daily_series": [
         {
           "date": "2026-12-18",
@@ -258,6 +266,14 @@
           "baseline_drift_pct": 0.0,
           "receipt_verification_pct": 0.0,
           "identity_change": false
+        },
+        {
+          "date": "2026-12-26",
+          "same_day_bit_match_pct": 100.0,
+          "baseline_bit_match_pct": 100.0,
+          "baseline_drift_pct": 0.0,
+          "receipt_verification_pct": 0.0,
+          "identity_change": false
         }
       ]
     },
@@ -271,53 +287,53 @@
       "seed_supported": true,
       "supports_receipts": false,
       "status": "completed",
-      "days_recorded": 8,
+      "days_recorded": 9,
       "baseline_date": "2026-12-18",
       "same_day_bit_match": {
-        "numerator": 151,
-        "denominator": 192,
-        "pct": 78.65,
-        "ci95_low": 72.32,
-        "ci95_high": 83.85
+        "numerator": 171,
+        "denominator": 216,
+        "pct": 79.17,
+        "ci95_low": 73.26,
+        "ci95_high": 84.05
       },
       "same_day_answer_match": {
-        "numerator": 164,
-        "denominator": 184,
-        "pct": 89.13,
-        "ci95_low": 83.81,
-        "ci95_high": 92.85
+        "numerator": 185,
+        "denominator": 207,
+        "pct": 89.37,
+        "ci95_low": 84.43,
+        "ci95_high": 92.88
       },
       "baseline_30d_bit_match": {
-        "numerator": 151,
-        "denominator": 168,
-        "pct": 89.88,
-        "ci95_low": 84.39,
-        "ci95_high": 93.59
+        "numerator": 173,
+        "denominator": 192,
+        "pct": 90.1,
+        "ci95_low": 85.06,
+        "ci95_high": 93.57
       },
-      "baseline_30d_drift_pct": 10.12,
+      "baseline_30d_drift_pct": 9.9,
       "baseline_30d_answer_match": {
-        "numerator": 154,
-        "denominator": 161,
+        "numerator": 176,
+        "denominator": 184,
         "pct": 95.65,
-        "ci95_low": 91.3,
-        "ci95_high": 97.88
+        "ci95_low": 91.66,
+        "ci95_high": 97.78
       },
       "receipt_verification": {
         "numerator": 0,
-        "denominator": 960,
+        "denominator": 1080,
         "pct": 0.0,
         "ci95_low": 0.0,
-        "ci95_high": 0.4
+        "ci95_high": 0.35
       },
       "availability": {
-        "numerator": 960,
-        "denominator": 960,
+        "numerator": 1080,
+        "denominator": 1080,
         "pct": 100.0,
-        "ci95_low": 99.6,
+        "ci95_low": 99.65,
         "ci95_high": 100.0
       },
       "identity_change_days": 0,
-      "length_finish_count": 13,
+      "length_finish_count": 14,
       "daily_series": [
         {
           "date": "2026-12-18",
@@ -382,6 +398,14 @@
           "baseline_drift_pct": 16.67,
           "receipt_verification_pct": 0.0,
           "identity_change": false
+        },
+        {
+          "date": "2026-12-26",
+          "same_day_bit_match_pct": 83.33,
+          "baseline_bit_match_pct": 91.67,
+          "baseline_drift_pct": 8.33,
+          "receipt_verification_pct": 0.0,
+          "identity_change": false
         }
       ]
     },
@@ -395,49 +419,49 @@
       "seed_supported": true,
       "supports_receipts": false,
       "status": "completed",
-      "days_recorded": 8,
+      "days_recorded": 9,
       "baseline_date": "2026-12-18",
       "same_day_bit_match": {
-        "numerator": 160,
-        "denominator": 192,
-        "pct": 83.33,
-        "ci95_low": 77.42,
-        "ci95_high": 87.94
+        "numerator": 179,
+        "denominator": 216,
+        "pct": 82.87,
+        "ci95_low": 77.28,
+        "ci95_high": 87.31
       },
       "same_day_answer_match": {
-        "numerator": 167,
-        "denominator": 184,
-        "pct": 90.76,
-        "ci95_low": 85.7,
-        "ci95_high": 94.15
+        "numerator": 187,
+        "denominator": 207,
+        "pct": 90.34,
+        "ci95_low": 85.55,
+        "ci95_high": 93.66
       },
       "baseline_30d_bit_match": {
-        "numerator": 138,
-        "denominator": 168,
-        "pct": 82.14,
-        "ci95_low": 75.65,
-        "ci95_high": 87.2
+        "numerator": 158,
+        "denominator": 192,
+        "pct": 82.29,
+        "ci95_low": 76.27,
+        "ci95_high": 87.04
       },
-      "baseline_30d_drift_pct": 17.86,
+      "baseline_30d_drift_pct": 17.71,
       "baseline_30d_answer_match": {
-        "numerator": 150,
-        "denominator": 161,
-        "pct": 93.17,
-        "ci95_low": 88.18,
-        "ci95_high": 96.14
+        "numerator": 172,
+        "denominator": 184,
+        "pct": 93.48,
+        "ci95_low": 88.95,
+        "ci95_high": 96.23
       },
       "receipt_verification": {
         "numerator": 0,
-        "denominator": 960,
+        "denominator": 1080,
         "pct": 0.0,
         "ci95_low": 0.0,
-        "ci95_high": 0.4
+        "ci95_high": 0.35
       },
       "availability": {
-        "numerator": 960,
-        "denominator": 960,
+        "numerator": 1080,
+        "denominator": 1080,
         "pct": 100.0,
-        "ci95_low": 99.6,
+        "ci95_low": 99.65,
         "ci95_high": 100.0
       },
       "identity_change_days": 0,
@@ -506,6 +530,14 @@
           "baseline_drift_pct": 12.5,
           "receipt_verification_pct": 0.0,
           "identity_change": false
+        },
+        {
+          "date": "2026-12-26",
+          "same_day_bit_match_pct": 79.17,
+          "baseline_bit_match_pct": 83.33,
+          "baseline_drift_pct": 16.67,
+          "receipt_verification_pct": 0.0,
+          "identity_change": false
         }
       ]
     },
@@ -519,7 +551,7 @@
       "seed_supported": false,
       "supports_receipts": true,
       "status": "completed",
-      "days_recorded": 8,
+      "days_recorded": 9,
       "baseline_date": "2026-12-18",
       "same_day_bit_match": {
         "numerator": 192,
@@ -559,10 +591,10 @@
       },
       "availability": {
         "numerator": 957,
-        "denominator": 960,
-        "pct": 99.69,
-        "ci95_low": 99.09,
-        "ci95_high": 99.89
+        "denominator": 1080,
+        "pct": 88.61,
+        "ci95_low": 86.58,
+        "ci95_high": 90.37
       },
       "identity_change_days": 0,
       "length_finish_count": 0,
@@ -629,6 +661,14 @@
           "baseline_bit_match_pct": 100.0,
           "baseline_drift_pct": 0.0,
           "receipt_verification_pct": 100.0,
+          "identity_change": false
+        },
+        {
+          "date": "2026-12-26",
+          "same_day_bit_match_pct": null,
+          "baseline_bit_match_pct": null,
+          "baseline_drift_pct": null,
+          "receipt_verification_pct": null,
           "identity_change": false
         }
       ]
