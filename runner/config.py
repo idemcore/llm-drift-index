@@ -63,6 +63,14 @@ INCIDENT_NOTES: tuple[dict[str, object], ...] = (
         "returned_timezone": "ICT",
         "daily_measurement_hardware": {"2026-12-27": "AMD Instinct MI300X"},
         "daily_measurement_window_ict": "11:37-12:16",
+        "engine_from": "Core N1",
+        "engine_to": "Core N3",
+        "engine_last_date_from": "2026-12-25",
+        "engine_first_date_to": "2026-12-27",
+        "chat_template_date_removed_date": "2026-12-28",
+        "chat_template_date_removed_timezone": "ICT",
+        "engine_note_en": "Engine upgrade: the daily measurements from 2026-12-18 through 2026-12-25 used Core N1; from 2026-12-27, idemcore-gpt-oss-120b has been served on Core N3 (AMD Instinct MI300X, then AWS NVIDIA H100). On 2026-12-28 (ICT), Idemcore removed the dynamic Current date line from the Core N3 chat template so that prompts are reproducible across days. The default reasoning effort remains medium. All recorded daily measurements remain unchanged and included.",
+        "engine_note_vi": "Nâng cấp engine: các bản đo hằng ngày từ 2026-12-18 đến 2026-12-25 sử dụng Core N1; từ 2026-12-27, idemcore-gpt-oss-120b được phục vụ trên Core N3 (AMD Instinct MI300X, sau đó là AWS NVIDIA H100). Ngày 2026-12-28 (giờ ICT), Idemcore đã gỡ dòng ngày động Current date khỏi mẫu chat của Core N3 để prompt có thể tái lập qua nhiều ngày. Mức suy luận mặc định vẫn là medium. Toàn bộ số liệu đo hằng ngày đã ghi nhận được giữ nguyên và không bị loại trừ.",
         "note_en": (
             "idemcore-gpt-oss-120b was unavailable during the 2026-12-26 daily scan window "
             "because the serving hardware was being migrated from NVIDIA H100 to AMD Instinct MI300X. "
@@ -75,7 +83,8 @@ INCIDENT_NOTES: tuple[dict[str, object], ...] = (
             "from AMD Instinct MI300X to AWS NVIDIA H100, so the hardware path across these days is "
             "NVIDIA H100 -> AMD Instinct MI300X -> AWS NVIDIA H100. The 2026-12-27 daily measurement "
             "(11:37-12:16 ICT) was taken on AMD Instinct MI300X, before that afternoon return to "
-            "AWS NVIDIA H100."
+            "AWS NVIDIA H100. "
+            "Engine upgrade: the daily measurements from 2026-12-18 through 2026-12-25 used Core N1; from 2026-12-27, idemcore-gpt-oss-120b has been served on Core N3 (AMD Instinct MI300X, then AWS NVIDIA H100). On 2026-12-28 (ICT), Idemcore removed the dynamic Current date line from the Core N3 chat template so that prompts are reproducible across days. The default reasoning effort remains medium. All recorded daily measurements remain unchanged and included."
         ),
         "note_vi": (
             "idemcore-gpt-oss-120b bị gián đoạn trong khung đo hằng ngày ngày 2026-12-26 "
@@ -89,7 +98,8 @@ INCIDENT_NOTES: tuple[dict[str, object], ...] = (
             "từ AMD Instinct MI300X sang AWS NVIDIA H100, nên lộ trình phần cứng qua các ngày này là "
             "NVIDIA H100 -> AMD Instinct MI300X -> AWS NVIDIA H100. Bản đo hằng ngày ngày 2026-12-27 "
             "(11:37-12:16 ICT) được thực hiện trên AMD Instinct MI300X, trước lần chuyển về "
-            "AWS NVIDIA H100 vào buổi chiều."
+            "AWS NVIDIA H100 vào buổi chiều. "
+            "Nâng cấp engine: các bản đo hằng ngày từ 2026-12-18 đến 2026-12-25 sử dụng Core N1; từ 2026-12-27, idemcore-gpt-oss-120b được phục vụ trên Core N3 (AMD Instinct MI300X, sau đó là AWS NVIDIA H100). Ngày 2026-12-28 (giờ ICT), Idemcore đã gỡ dòng ngày động Current date khỏi mẫu chat của Core N3 để prompt có thể tái lập qua nhiều ngày. Mức suy luận mặc định vẫn là medium. Toàn bộ số liệu đo hằng ngày đã ghi nhận được giữ nguyên và không bị loại trừ."
         ),
     },
 )
