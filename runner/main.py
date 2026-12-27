@@ -18,6 +18,7 @@ from runner.config import (
     DEFAULT_TEMPERATURE,
     DEFAULT_TOP_P,
     DEFAULT_WINDOW_DAYS,
+    INCIDENT_NOTES,
     SUMMARY_EXCLUDED_ENDPOINT_DAYS,
     MAX_DAILY_CALLS_PER_ENDPOINT,
     PROTOCOL_VERSION,
@@ -320,6 +321,9 @@ def build_latest_summary(
             for ep_id, days_map in sorted(SUMMARY_EXCLUDED_ENDPOINT_DAYS.items())
             for date, reason in sorted(days_map.items())
             if date in dates
+        ],
+        "incident_notes": [
+            dict(note) for note in INCIDENT_NOTES
         ],
         "disclosure": (
             "This index is operated by Idemcore (MATEIAM COMPANY LIMITED), "

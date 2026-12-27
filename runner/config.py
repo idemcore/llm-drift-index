@@ -37,6 +37,47 @@ SUMMARY_EXCLUDED_ENDPOINT_DAYS: dict[str, dict[str, str]] = {
 }
 
 
+# Incident notes published in data/latest.json for transparency.
+# Notes are informational only: they never remove an endpoint-day from the rolling
+# summary and never change availability or any other metric. Endpoint-days left out
+# of the summary are listed separately in SUMMARY_EXCLUDED_ENDPOINT_DAYS above.
+# Each note is copied into the "incident_notes" array of data/latest.json.
+INCIDENT_NOTES: tuple[dict[str, object], ...] = (
+    {
+        "endpoint_id": "idemcore-gpt-oss-120b",
+        "date": "2026-12-26",
+        "kind": "outage",
+        "cause": "server_hardware_migration",
+        "hardware_from": "NVIDIA H100",
+        "hardware_to": "AMD Instinct MI300X",
+        "restored_date": "2026-12-27",
+        "restored_marker": "identity_change",
+        "catchup_path": "data/catchup/2026-12-27-idemcore-gpt-oss-120b.json",
+        "catchup_merged_into_incident_date": False,
+        "excluded_from_summary": False,
+        "availability_adjusted": False,
+        "note_en": (
+            "idemcore-gpt-oss-120b was unavailable during the 2026-12-26 daily scan window "
+            "because the serving hardware was being migrated from NVIDIA H100 to AMD Instinct MI300X. "
+            "The endpoint was restored starting 2026-12-27, recorded with an identity_change marker "
+            "for the hardware change. A separate catch-up scan is published at "
+            "data/catchup/2026-12-27-idemcore-gpt-oss-120b.json; it is not merged into 2026-12-26. "
+            "This note is informational only: 2026-12-26 stays in the rolling summary, and "
+            "availability and every other metric are not adjusted or excluded."
+        ),
+        "note_vi": (
+            "idemcore-gpt-oss-120b bị gián đoạn trong khung đo hằng ngày ngày 2026-12-26 "
+            "do chuyển phần cứng máy chủ phục vụ từ NVIDIA H100 sang AMD Instinct MI300X. "
+            "Endpoint được khôi phục từ ngày 2026-12-27, kèm dấu identity_change cho việc đổi phần cứng. "
+            "Một bản đo bù riêng được công bố tại "
+            "data/catchup/2026-12-27-idemcore-gpt-oss-120b.json; bản đo bù này không được gộp vào ngày 2026-12-26. "
+            "Ghi chú này chỉ nhằm minh bạch: ngày 2026-12-26 vẫn được tính trong tổng hợp, "
+            "và tỷ lệ khả dụng (Availability) cùng mọi chỉ số khác không bị điều chỉnh hay loại trừ."
+        ),
+    },
+)
+
+
 @dataclass(frozen=True)
 class EndpointConfig:
     id: str
