@@ -56,6 +56,13 @@ INCIDENT_NOTES: tuple[dict[str, object], ...] = (
         "catchup_merged_into_incident_date": False,
         "excluded_from_summary": False,
         "availability_adjusted": False,
+        "hardware_path": ("NVIDIA H100", "AMD Instinct MI300X", "AWS NVIDIA H100"),
+        "returned_to": "AWS NVIDIA H100",
+        "returned_date": "2026-12-27",
+        "returned_time_of_day": "afternoon",
+        "returned_timezone": "ICT",
+        "daily_measurement_hardware": {"2026-12-27": "AMD Instinct MI300X"},
+        "daily_measurement_window_ict": "11:37-12:16",
         "note_en": (
             "idemcore-gpt-oss-120b was unavailable during the 2026-12-26 daily scan window "
             "because the serving hardware was being migrated from NVIDIA H100 to AMD Instinct MI300X. "
@@ -63,7 +70,12 @@ INCIDENT_NOTES: tuple[dict[str, object], ...] = (
             "for the hardware change. A separate catch-up scan is published at "
             "data/catchup/2026-12-27-idemcore-gpt-oss-120b.json; it is not merged into 2026-12-26. "
             "This note is informational only: 2026-12-26 stays in the rolling summary, and "
-            "availability and every other metric are not adjusted or excluded."
+            "availability and every other metric are not adjusted or excluded. "
+            "Later, on the afternoon of 2026-12-27 (ICT), Idemcore moved idemcore-gpt-oss-120b serving "
+            "from AMD Instinct MI300X to AWS NVIDIA H100, so the hardware path across these days is "
+            "NVIDIA H100 -> AMD Instinct MI300X -> AWS NVIDIA H100. The 2026-12-27 daily measurement "
+            "(11:37-12:16 ICT) was taken on AMD Instinct MI300X, before that afternoon return to "
+            "AWS NVIDIA H100."
         ),
         "note_vi": (
             "idemcore-gpt-oss-120b bị gián đoạn trong khung đo hằng ngày ngày 2026-12-26 "
@@ -72,7 +84,12 @@ INCIDENT_NOTES: tuple[dict[str, object], ...] = (
             "Một bản đo bù riêng được công bố tại "
             "data/catchup/2026-12-27-idemcore-gpt-oss-120b.json; bản đo bù này không được gộp vào ngày 2026-12-26. "
             "Ghi chú này chỉ nhằm minh bạch: ngày 2026-12-26 vẫn được tính trong tổng hợp, "
-            "và tỷ lệ khả dụng (Availability) cùng mọi chỉ số khác không bị điều chỉnh hay loại trừ."
+            "và tỷ lệ khả dụng (Availability) cùng mọi chỉ số khác không bị điều chỉnh hay loại trừ. "
+            "Sau đó, vào chiều ngày 2026-12-27 (giờ ICT), Idemcore chuyển phần phục vụ idemcore-gpt-oss-120b "
+            "từ AMD Instinct MI300X sang AWS NVIDIA H100, nên lộ trình phần cứng qua các ngày này là "
+            "NVIDIA H100 -> AMD Instinct MI300X -> AWS NVIDIA H100. Bản đo hằng ngày ngày 2026-12-27 "
+            "(11:37-12:16 ICT) được thực hiện trên AMD Instinct MI300X, trước lần chuyển về "
+            "AWS NVIDIA H100 vào buổi chiều."
         ),
     },
 )

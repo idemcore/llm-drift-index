@@ -108,3 +108,21 @@ def test_incident_notes_constant_is_not_mutated_by_building() -> None:
     summary = _build(_load_days())
     summary["incident_notes"][0]["date"] = "changed"
     assert [dict(n) for n in INCIDENT_NOTES] == before
+
+
+def test_afternoon_return_to_aws_h100_is_recorded_without_reattributing_2026_12_27() -> None:
+    summary = _build(_load_days())
+    note = next(
+        n for n in summary["incident_notes"]
+        if n["endpoint_id"] == "idemcore-gpt-oss-120b" and n["date"] == "2026-12-26"
+    )
+    assert list(note["hardware_path"]) == ["NVIDIA H100", "AMD Instinct MI300X", "AWS NVIDIA H100"]
+    assert note["returned_to"] == "AWS NVIDIA H100"
+    assert note["returned_date"] == "2026-12-27"
+    assert note["returned_time_of_day"] == "afternoon"
+    # The 2026-12-27 daily measurement ran on AMD Instinct MI300X, before the afternoon return.
+    assert note["daily_measurement_hardware"]["2026-12-27"] == "AMD Instinct MI300X"
+    assert "afternoon of 2026-12-27 (ICT)" in note["note_en"]
+    assert "chiều ngày 2026-12-27" in note["note_vi"]
+    assert note["excluded_from_summary"] is False
+    assert note["availability_adjusted"] is False
